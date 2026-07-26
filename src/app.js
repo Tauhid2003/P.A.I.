@@ -649,16 +649,23 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
     const row = document.createElement('div');
     row.className = `msg-row ${role}`;
 
-    const avatarText = isUser ? (state.bossProfile.name ? state.bossProfile.name.substring(0, 3).toUpperCase() : 'YOU') : 'S.U.';
+    const avatarHTML = isUser
+      ? `<div class="msg-avatar" title="Admin / Boss: ${state.bossProfile.name || 'You'}">👑</div>`
+      : `<div class="msg-avatar" title="AI Model: ${state.activeModel}"><img src="../assets/app_icon.jpg" alt="AI"></div>`;
+
+    const nameBadgeHTML = isUser
+      ? `<span style="color: #fbbf24; font-weight: 700;">${state.bossProfile.name || 'You'}</span> <span class="file-chip" style="font-size: 9px; padding: 1px 6px; background: rgba(251,191,36,0.15); border-color: rgba(251,191,36,0.4); color: #fbbf24;">👑 ADMIN</span>`
+      : `<span style="color: var(--accent-cyan); font-weight: 700;">${state.assistantName || 'S.U.N.D.A.Y.'}</span> <span class="file-chip" style="font-size: 9px; padding: 1px 6px; background: rgba(0,242,254,0.15); border-color: rgba(0,242,254,0.4); color: var(--accent-cyan);">🤖 ${state.activeModel || 'Ollama Local'}</span>`;
+
     const parsedHTML = formatMarkdown(content);
 
     row.innerHTML = `
-      <div class="msg-avatar">${avatarText}</div>
+      ${avatarHTML}
       <div class="msg-content-wrapper">
         <div class="msg-header-name">
-          <span>${isUser ? (state.bossProfile.name || 'You') : (state.assistantName || 'S.U.N.D.A.Y.')}</span>
-          ${!isUser ? `<button class="copy-code-btn btn-read-aloud" style="margin-left: 8px;" title="Read Aloud">🔊 Listen</button>` : ''}
-          <button class="copy-code-btn btn-copy-msg" style="margin-left: 6px;" title="Copy Message">📋 Copy</button>
+          ${nameBadgeHTML}
+          ${!isUser ? `<button class="copy-code-btn btn-read-aloud" style="margin-left: 6px;" title="Read Aloud">🔊 Listen</button>` : ''}
+          <button class="copy-code-btn btn-copy-msg" style="margin-left: 4px;" title="Copy Message">📋 Copy</button>
         </div>
         <div class="msg-bubble">${parsedHTML}</div>
       </div>
