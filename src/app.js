@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fastMode: localStorage.getItem('fast_mode') !== 'false',
     humanizeMode: localStorage.getItem('humanize_mode') !== 'false',
     theme: localStorage.getItem('app_theme') || 'cyan',
+    assistantName: localStorage.getItem('assistant_name') || 'S.U.N.D.A.Y.',
 
     // TTS Voice State
     voiceURI: localStorage.getItem('tts_voice_uri') || '',
@@ -139,6 +140,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setupEventListeners();
     setupSpeechRecognition();
     updateBossProfileUI();
+    updateAssistantNameUI();
     updateSpeedToggleUI();
     updateHumanizeToggleUI();
     updateMemoryUI();
@@ -166,6 +168,23 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.classList.remove('active');
       }
     });
+  }
+
+  function updateAssistantNameUI() {
+    const titlebarBrandSpan = document.querySelector('#titlebar-brand-logo span');
+    if (titlebarBrandSpan) {
+      titlebarBrandSpan.textContent = state.assistantName || 'S.U.N.D.A.Y.';
+    }
+
+    const emptyStateHeading = document.querySelector('#empty-state h2');
+    if (emptyStateHeading) {
+      emptyStateHeading.textContent = `I am ${state.assistantName || 'S.U.N.D.A.Y.'}. How can I assist you?`;
+    }
+
+    const settingInput = document.getElementById('setting-assistant-name');
+    if (settingInput) {
+      settingInput.value = state.assistantName || 'S.U.N.D.A.Y.';
+    }
   }
 
   function updateSpeedToggleUI() {
@@ -521,7 +540,7 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       <div class="msg-avatar">${avatarText}</div>
       <div class="msg-content-wrapper">
         <div class="msg-header-name">
-          <span>${isUser ? (state.bossProfile.name || 'You') : 'S.U.N.D.A.Y.'}</span>
+          <span>${isUser ? (state.bossProfile.name || 'You') : (state.assistantName || 'S.U.N.D.A.Y.')}</span>
           ${!isUser ? `<button class="copy-code-btn btn-read-aloud" style="margin-left: 8px;" title="Read Aloud">🔊 Listen</button>` : ''}
           <button class="copy-code-btn btn-copy-msg" style="margin-left: 6px;" title="Copy Message">📋 Copy</button>
         </div>
@@ -1193,7 +1212,17 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
 
     if (btnTestVoice) {
       btnTestVoice.addEventListener('click', () => {
-        speakText('Greetings Boss. I am S.U.N.D.A.Y., your personal AI assistant.', btnTestVoice);
+        speakText(`Greetings Boss. I am ${state.assistantName}, your personal AI assistant.`, btnTestVoice);
+      });
+    }
+
+    const settingAssistantName = document.getElementById('setting-assistant-name');
+    if (settingAssistantName) {
+      settingAssistantName.value = state.assistantName || 'S.U.N.D.A.Y.';
+      settingAssistantName.addEventListener('input', (e) => {
+        state.assistantName = e.target.value.trim() || 'S.U.N.D.A.Y.';
+        localStorage.setItem('assistant_name', state.assistantName);
+        updateAssistantNameUI();
       });
     }
 
