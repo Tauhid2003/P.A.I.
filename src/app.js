@@ -171,10 +171,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSpeedToggleUI() {
     if (state.fastMode) {
       el.btnSpeedToggle.classList.add('active');
-      el.btnSpeedToggle.innerHTML = '⚡ Fast Mode (2K)';
+      el.btnSpeedToggle.innerHTML = '⚡ 2K Fast';
     } else {
       el.btnSpeedToggle.classList.remove('active');
-      el.btnSpeedToggle.innerHTML = '🧠 Deep Mode (4K)';
+      el.btnSpeedToggle.innerHTML = '🧠 4K Deep';
     }
   }
 
