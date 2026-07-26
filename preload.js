@@ -4,5 +4,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   minimizeWindow: () => ipcRenderer.send('window-minimize'),
   maximizeWindow: () => ipcRenderer.send('window-maximize'),
   closeWindow: () => ipcRenderer.send('window-close'),
-  copyText: (text) => ipcRenderer.send('copy-text', text)
+  copyText: (text) => ipcRenderer.send('copy-text', text),
+  openExternal: (url) => ipcRenderer.send('open-external', url)
 });

@@ -59,6 +59,11 @@ ipcMain.on('copy-text', (event, text) => {
   }
 });
 
+// External URL Opener
+ipcMain.on('open-external', (event, url) => {
+  if (url) shell.openExternal(url);
+});
+
 app.whenReady().then(() => {
   createWindow();
 
