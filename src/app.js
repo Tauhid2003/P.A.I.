@@ -285,6 +285,105 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
     }
   }
 
+  async function detectHardwareAndRecommendModels() {
+    const ramEl = document.getElementById('telemetry-ram');
+    const cpuEl = document.getElementById('telemetry-cpu');
+    const gpuEl = document.getElementById('telemetry-gpu');
+    const badgeEl = document.getElementById('hardware-tier-badge');
+    const listEl = document.getElementById('recommended-models-list');
+
+    if (!ramEl || !listEl) return;
+
+    let specs = { totalRamGB: '8.0', freeRamGB: '4.0', cpuModel: 'System CPU', cpuCores: 8, gpus: [] };
+
+    if (window.electronAPI && window.electronAPI.getSystemSpecs) {
+      try {
+        specs = await window.electronAPI.getSystemSpecs();
+      } catch (err) {
+        console.warn('System specs retrieval error:', err);
+      }
+    }
+
+    const ramGB = parseFloat(specs.totalRamGB) || 8.0;
+    ramEl.textContent = `${specs.totalRamGB} GB System RAM`;
+    cpuEl.textContent = `${specs.cpuCores} Cores (${specs.cpuModel.split('@')[0]})`;
+    
+    let gpuStr = 'Integrated Graphics / CPU Execution';
+    let maxVramMB = 0;
+    if (specs.gpus && specs.gpus.length > 0) {
+      gpuStr = specs.gpus.map(g => `${g.name} (${g.vramMB ? Math.round(g.vramMB / 1024) + 'GB' : 'Shared'})`).join(', ');
+      maxVramMB = Math.max(...specs.gpus.map(g => g.vramMB || 0));
+    }
+    gpuEl.textContent = gpuStr;
+
+    // Categorize Hardware Tier & Recommendations
+    let recs = [];
+
+    if (ramGB < 12 && maxVramMB < 4000) {
+      badgeEl.style.color = '#fbbf24';
+      badgeEl.style.borderColor = 'rgba(251, 191, 36, 0.4)';
+      badgeEl.textContent = '⚡ Entry Tier';
+
+      recs = [
+        { model: 'llama3.2:3b', name: 'Llama 3.2 (3B)', desc: '⭐ RECOMMENDED BASE MODEL: Blazing fast, low RAM (~2.2GB), sharp logic.', pullCmd: 'ollama pull llama3.2:3b' },
+        { model: 'llama3.2:1b', name: 'Llama 3.2 (1B)', desc: '🚀 ULTRA SPEED: Instant response, uses under 1.2GB RAM.', pullCmd: 'ollama pull llama3.2:1b' },
+        { model: 'qwen2.5:3b', name: 'Qwen 2.5 (3B)', desc: '💻 FAST CODING & MATH: High-precision compact 3B model.', pullCmd: 'ollama pull qwen2.5:3b' },
+        { model: 'llama3:latest', name: 'Llama 3 (8B)', desc: '🎯 STANDARD 8B: Higher intelligence (~5.5GB RAM).', pullCmd: 'ollama pull llama3' }
+      ];
+    } else if (ramGB >= 12 && ramGB <= 24) {
+      badgeEl.style.color = '#69f0ae';
+      badgeEl.style.borderColor = 'rgba(105, 240, 174, 0.4)';
+      badgeEl.textContent = '🚀 Mid-Tier Workstation';
+
+      recs = [
+        { model: 'llama3.2:3b', name: 'Llama 3.2 (3B)', desc: '⚡ FAST BASE MODEL: Instant responses for quick queries.', pullCmd: 'ollama pull llama3.2:3b' },
+        { model: 'llama3:latest', name: 'Llama 3 (8B)', desc: '⭐ BEST ALL-ROUNDER: Meta 8B model (~5.5GB RAM/VRAM).', pullCmd: 'ollama pull llama3' },
+        { model: 'mistral:latest', name: 'Mistral (7B)', desc: '🎯 GREAT REASONER: Excellent general purpose reasoning.', pullCmd: 'ollama pull mistral' },
+        { model: 'gemma2:9b', name: 'Gemma 2 (9B)', desc: '🧠 HIGH ACCURACY: Google 9B model for complex tasks.', pullCmd: 'ollama pull gemma2:9b' }
+      ];
+    } else {
+      badgeEl.style.color = '#00f2fe';
+      badgeEl.style.borderColor = 'rgba(0, 242, 254, 0.4)';
+      badgeEl.textContent = '🔥 High-End Workstation';
+
+      recs = [
+        { model: 'llama3:latest', name: 'Llama 3 (8B)', desc: '⚡ LIGHTNING SPEED: Instant generation on high-end hardware.', pullCmd: 'ollama pull llama3' },
+        { model: 'qwen2.5:14b', name: 'Qwen 2.5 (14B)', desc: '⭐ HIGH CAPACITY: 14B coding & technical expert.', pullCmd: 'ollama pull qwen2.5:14b' },
+        { model: 'gemma2:27b', name: 'Gemma 2 (27B)', desc: '🧠 DEEP REASONING: Google 27B model for complex problems.', pullCmd: 'ollama pull gemma2:27b' },
+        { model: 'llama3.1:70b', name: 'Llama 3.1 (70B)', desc: '👑 FRONTIER POWER: Meta 70B flagship model.', pullCmd: 'ollama pull llama3.1:70b' }
+      ];
+    }
+
+    // Render Recommendations
+    listEl.innerHTML = recs.map(r => {
+      const isInstalled = state.models.some(m => m.name.startsWith(r.model) || r.model.startsWith(m.name.split(':')[0]));
+      return `
+        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; display: flex; align-items: center; justify-content: space-between;">
+          <div style="flex: 1;">
+            <div style="font-weight: 700; color: var(--text-main); font-size: 12px; display: flex; align-items: center; gap: 6px;">
+              <span>${r.name}</span>
+              ${isInstalled ? '<span style="color: #69f0ae; font-size: 10px; background: rgba(105, 240, 174, 0.15); padding: 1px 6px; border-radius: 8px;">✓ Installed</span>' : ''}
+            </div>
+            <div style="color: var(--text-muted); font-size: 10px; margin-top: 2px;">${r.desc}</div>
+          </div>
+          <button class="icon-btn btn-copy-pull-cmd" data-cmd="${r.pullCmd}" style="font-size: 10px; padding: 3px 8px; margin-left: 8px;" title="Copy terminal pull command">
+            📋 ${r.pullCmd}
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    // Attach copy pull command listeners
+    listEl.querySelectorAll('.btn-copy-pull-cmd').forEach(btn => {
+      btn.onclick = () => {
+        const cmd = btn.dataset.cmd;
+        copyToClipboard(cmd);
+        btn.textContent = '✓ Copied!';
+        setTimeout(() => btn.textContent = `📋 ${cmd}`, 2000);
+      };
+    });
+  }
+
   function renderModelDropdown() {
     if (state.models.length === 0) {
       el.modelDropdown.innerHTML = '<option value="">No models installed</option>';
@@ -1019,9 +1118,18 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       });
     }
 
-    // Settings Modal
+    // Hardware Recommender & Settings Modal
+    const btnHardwareRecommender = document.getElementById('btn-open-hardware-recommender');
+    if (btnHardwareRecommender) {
+      btnHardwareRecommender.addEventListener('click', () => {
+        detectHardwareAndRecommendModels();
+        el.settingsModal.classList.add('active');
+      });
+    }
+
     el.btnOpenSettingsModal.addEventListener('click', () => {
       loadTTSVoices();
+      detectHardwareAndRecommendModels();
       el.settingsModal.classList.add('active');
     });
     el.btnCloseSettingsModal.addEventListener('click', () => el.settingsModal.classList.remove('active'));

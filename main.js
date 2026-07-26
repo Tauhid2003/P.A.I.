@@ -59,9 +59,38 @@ ipcMain.on('copy-text', (event, text) => {
   }
 });
 
+const { exec } = require('child_process');
+
 // External URL Opener
 ipcMain.on('open-external', (event, url) => {
   if (url) shell.openExternal(url);
+});
+
+// Hardware Telemetry & System Specs Handler
+ipcMain.handle('get-system-specs', async () => {
+  const totalRamGB = (os.totalmem() / (1024 * 1024 * 1024)).toFixed(1);
+  const freeRamGB = (os.freemem() / (1024 * 1024 * 1024)).toFixed(1);
+  const cpuModel = os.cpus()[0]?.model.trim() || 'Generic CPU';
+  const cpuCores = os.cpus().length;
+
+  return new Promise((resolve) => {
+    exec('powershell -Command "Get-CimInstance Win32_VideoController | Select-Object Name, AdapterRAM"', (err, stdout) => {
+      let gpus = [];
+      if (!err && stdout) {
+        const lines = stdout.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('Name') && !l.startsWith('----'));
+        lines.forEach(line => {
+          const parts = line.split(/\s{2,}/);
+          if (parts.length >= 1) {
+            const name = parts[0];
+            const ramBytes = parseInt(parts[1]) || 0;
+            const vramMB = Math.round(ramBytes / (1024 * 1024));
+            gpus.push({ name, vramMB });
+          }
+        });
+      }
+      resolve({ totalRamGB, freeRamGB, cpuModel, cpuCores, gpus });
+    });
+  });
 });
 
 app.whenReady().then(() => {

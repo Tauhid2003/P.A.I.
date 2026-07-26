@@ -50,13 +50,18 @@
           <button class="refresh-models-btn" id="btn-refresh-models" title="Refresh local models">🔄</button>
         </div>
 
-        <!-- SPEED MODE TOGGLE -->
-        <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between;">
-          <div class="model-info-badge" id="model-info-badge">
-            <span>Params: --</span>
+        <!-- SPEED MODE & HARDWARE RECOMMENDER TOGGLES -->
+        <div style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div class="model-info-badge" id="model-info-badge">
+              <span>Params: --</span>
+            </div>
+            <button class="speed-toggle-btn active" id="btn-speed-toggle" title="Toggle Fast Mode vs Deep Mode">
+              ⚡ Fast Mode (2K)
+            </button>
           </div>
-          <button class="speed-toggle-btn active" id="btn-speed-toggle" title="Toggle Fast Mode vs Deep Mode">
-            ⚡ Fast Mode (2K)
+          <button class="tool-btn" id="btn-open-hardware-recommender" style="width: 100%; justify-content: center; background: rgba(105, 240, 174, 0.08); border-color: rgba(105, 240, 174, 0.3); color: #69f0ae;" title="Detect hardware & get recommended local models">
+            💻 Detect Hardware & Recommended Models
           </button>
         </div>
       </div>
@@ -279,6 +284,25 @@
             <button class="theme-option-btn" data-theme="green">Matrix Green</button>
             <button class="theme-option-btn" data-theme="purple">Violet Glow</button>
             <button class="theme-option-btn" data-theme="amber">Sunset Amber</button>
+          </div>
+        <!-- HARDWARE TELEMETRY & MODEL RECOMMENDER SECTION -->
+        <div style="background: rgba(105, 240, 174, 0.06); border: 1px solid rgba(105, 240, 174, 0.3); border-radius: 8px; padding: 12px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+            <label style="font-weight: 700; color: #69f0ae; display: flex; align-items: center; gap: 6px;">
+              💻 Hardware Telemetry & Model Recommender
+            </label>
+            <span class="file-chip" id="hardware-tier-badge" style="background: rgba(105, 240, 174, 0.15); border-color: rgba(105, 240, 174, 0.4); color: #69f0ae;">Detecting...</span>
+          </div>
+
+          <div style="font-size: 11px; color: var(--text-muted); display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; background: rgba(0, 0, 0, 0.2); padding: 8px; border-radius: 6px;">
+            <div>🧠 RAM: <strong id="telemetry-ram" style="color: #fff;">--</strong></div>
+            <div>⚡ CPU: <strong id="telemetry-cpu" style="color: #fff;">--</strong></div>
+            <div style="grid-column: span 2;">🎮 GPU / VRAM: <strong id="telemetry-gpu" style="color: #fff;">--</strong></div>
+          </div>
+
+          <label style="display: block; font-weight: 600; font-size: 11px; color: #69f0ae; margin-bottom: 4px;">⭐ Recommended Base & Fast Models for Your Hardware:</label>
+          <div id="recommended-models-list" style="display: flex; flex-direction: column; gap: 6px; font-size: 11px;">
+            <!-- Recommended models dynamically injected -->
           </div>
         </div>
 
