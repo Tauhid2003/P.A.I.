@@ -14,14 +14,14 @@ document.addEventListener('DOMContentLoaded', () => {
     chats: JSON.parse(localStorage.getItem('ollama_chats') || '[]'),
     activeChatId: null,
     temperature: parseFloat(localStorage.getItem('temperature') || '0.7'),
-    systemPrompt: localStorage.getItem('system_prompt') || 'You are S.U.N.D.A.Y., a highly intelligent, fast, and helpful AI assistant.',
+    systemPrompt: localStorage.getItem('system_prompt') || 'You are P.A.I., a highly intelligent, fast, and helpful AI assistant.',
     fastMode: localStorage.getItem('fast_mode') !== 'false',
     humanizeMode: localStorage.getItem('humanize_mode') !== 'false',
     offlineMode: localStorage.getItem('offline_mode') !== 'false', // Default true for 100% security
     theme: localStorage.getItem('app_theme') || 'cyan',
-    assistantName: localStorage.getItem('assistant_name') || 'S.U.N.D.A.Y.',
+    assistantName: localStorage.getItem('assistant_name') || 'P.A.I.',
     assistantArchetype: localStorage.getItem('assistant_archetype') || 'Cyberpunk AI OS (High-tech, sharp, executive)',
-    assistantPersonaPrompt: localStorage.getItem('assistant_persona_prompt') || 'You are S.U.N.D.A.Y., an advanced, highly capable AI assistant built with high precision, high efficiency, and seamless execution.',
+    assistantPersonaPrompt: localStorage.getItem('assistant_persona_prompt') || 'You are P.A.I., an advanced, highly capable AI assistant built with high precision, high efficiency, and seamless execution.',
 
     // TTS Voice State
     voiceURI: localStorage.getItem('tts_voice_uri') || '',
@@ -31,8 +31,8 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Boss Profile & Custom Instructions State
     bossProfile: JSON.parse(localStorage.getItem('boss_profile') || JSON.stringify({
-      name: 'Shaik Tauhidur Rahman (Tauhid)',
-      role: 'Lead Architect & Executive',
+      name: 'Boss',
+      role: 'Executive',
       style: 'Executive & Direct (Concise, zero fluff)',
       instructions: 'Provide clean, direct executive answers without fluff.'
     })),

@@ -3,13 +3,13 @@
  */
 class MemoryStore {
   constructor() {
-    this.storageKey = 'sunday_ai_memories';
+    this.storageKey = 'pai_ai_memories';
     this.memories = this.loadMemories();
   }
 
   loadMemories() {
     try {
-      const saved = localStorage.getItem(this.storageKey);
+      const saved = localStorage.getItem(this.storageKey) || localStorage.getItem('sunday_ai_memories');
       if (saved) {
         return JSON.parse(saved);
       }
@@ -17,7 +17,7 @@ class MemoryStore {
       console.error('Failed to load memories:', e);
     }
     return [
-      { id: 'mem_default_1', fact: 'AI Assistant Name is set to S.U.N.D.A.Y.', category: 'Identity', date: new Date().toISOString() }
+      { id: 'mem_default_1', fact: 'AI Assistant Name is set to P.A.I.', category: 'Identity', date: new Date().toISOString() }
     ];
   }
 
