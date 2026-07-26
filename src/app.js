@@ -1,0 +1,1055 @@
+/**
+ * S.U.N.D.A.Y. - Next-Gen AI OS Desktop Controller
+ * Features: Boss Profile & Instructions, Voice STT/TTS, File Attachment, Speed Benchmarking, Markdown Export & Theme Switcher
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  const memoryStore = new window.MemoryStore();
+
+  // Application State
+  const state = {
+    ollamaHost: localStorage.getItem('ollama_host') || 'http://localhost:11434',
+    models: [],
+    activeModel: localStorage.getItem('active_model') || '',
+    chats: JSON.parse(localStorage.getItem('ollama_chats') || '[]'),
+    activeChatId: null,
+    temperature: parseFloat(localStorage.getItem('temperature') || '0.7'),
+    systemPrompt: localStorage.getItem('system_prompt') || 'You are S.U.N.D.A.Y., a highly intelligent, fast, and helpful AI assistant.',
+    fastMode: localStorage.getItem('fast_mode') !== 'false',
+    humanizeMode: localStorage.getItem('humanize_mode') !== 'false',
+    theme: localStorage.getItem('app_theme') || 'cyan',
+    
+    // Boss Profile & Custom Instructions State
+    bossProfile: JSON.parse(localStorage.getItem('boss_profile') || JSON.stringify({
+      name: 'Boss',
+      role: 'Lead Architect & Executive',
+      style: 'Executive & Direct (Concise, zero fluff)',
+      instructions: 'Always address me as Boss or by name. Provide clean, production-ready solutions directly without fluff.'
+    })),
+
+    attachedFiles: [],
+    isGenerating: false,
+    isListening: false,
+    abortController: null,
+    speechRecognition: null
+  };
+
+  // DOM Elements
+  const el = {
+    btnWinMin: document.getElementById('btn-win-min'),
+    btnWinMax: document.getElementById('btn-win-max'),
+    btnWinClose: document.getElementById('btn-win-close'),
+    
+    ollamaStatusDot: document.getElementById('ollama-status-dot'),
+    modelDropdown: document.getElementById('model-select-dropdown'),
+    btnRefreshModels: document.getElementById('btn-refresh-models'),
+    modelInfoBadge: document.getElementById('model-info-badge'),
+    btnSpeedToggle: document.getElementById('btn-speed-toggle'),
+    btnHumanizeToggle: document.getElementById('btn-humanize-toggle'),
+    currentModelIndicator: document.getElementById('current-model-indicator'),
+
+    btnNewChat: document.getElementById('btn-new-chat'),
+    chatHistoryList: document.getElementById('chat-history-list'),
+    historySearchInput: document.getElementById('history-search-input'),
+
+    activeChatTitle: document.getElementById('active-chat-title'),
+    messagesViewport: document.getElementById('messages-viewport'),
+    emptyState: document.getElementById('empty-state'),
+    tokensSpeedBadge: document.getElementById('tokens-speed-badge'),
+    
+    chatTextarea: document.getElementById('chat-textarea'),
+    btnSendMsg: document.getElementById('btn-send-msg'),
+    btnStopStream: document.getElementById('btn-stop-stream'),
+
+    btnAttachFile: document.getElementById('btn-attach-file'),
+    fileInputHidden: document.getElementById('file-input-hidden'),
+    attachedFilesContainer: document.getElementById('attached-files-container'),
+    btnVoiceInput: document.getElementById('btn-voice-input'),
+
+    btnCopyAll: document.getElementById('btn-copy-all'),
+    btnSystemPrompt: document.getElementById('btn-system-prompt'),
+    btnExportMd: document.getElementById('btn-export-md'),
+    btnExportChat: document.getElementById('btn-export-chat'),
+    btnClearChat: document.getElementById('btn-clear-chat'),
+
+    // Boss Profile Modal
+    btnOpenBossModal: document.getElementById('btn-open-boss-modal'),
+    btnOpenBossHeader: document.getElementById('btn-open-boss-header'),
+    btnCloseBossModal: document.getElementById('btn-close-boss-modal'),
+    bossModal: document.getElementById('boss-modal'),
+    bossNameBadge: document.getElementById('boss-name-badge'),
+    bossInputName: document.getElementById('boss-input-name'),
+    bossInputRole: document.getElementById('boss-input-role'),
+    bossSelectStyle: document.getElementById('boss-select-style'),
+    bossTextareaInstructions: document.getElementById('boss-textarea-instructions'),
+    btnSaveBossProfile: document.getElementById('btn-save-boss-profile'),
+
+    // Memory Modal
+    btnOpenMemoryModal: document.getElementById('btn-open-memory-modal'),
+    btnCloseMemoryModal: document.getElementById('btn-close-memory-modal'),
+    memoryModal: document.getElementById('memory-modal'),
+    memoryListContainer: document.getElementById('memory-list-container'),
+    memoryCountBadge: document.getElementById('memory-count-badge'),
+    inputNewMemory: document.getElementById('input-new-memory'),
+    btnAddMemoryManual: document.getElementById('btn-add-memory-manual'),
+    btnClearAllMemories: document.getElementById('btn-clear-all-memories'),
+
+    // Settings Modal
+    btnOpenSettingsModal: document.getElementById('btn-open-settings-modal'),
+    btnCloseSettingsModal: document.getElementById('btn-close-settings-modal'),
+    settingsModal: document.getElementById('settings-modal'),
+    settingOllamaHost: document.getElementById('setting-ollama-host'),
+    settingTemperature: document.getElementById('setting-temperature'),
+    settingSystemPrompt: document.getElementById('setting-system-prompt'),
+    tempValDisplay: document.getElementById('temp-val-display')
+  };
+
+  // Setup Marked Markdown Options with Highlight.js
+  if (window.marked) {
+    marked.setOptions({
+      highlight: function(code, lang) {
+        if (window.hljs) {
+          const validLang = hljs.getLanguage(lang) ? lang : 'plaintext';
+          return hljs.highlight(code, { language: validLang }).value;
+        }
+        return code;
+      },
+      breaks: true
+    });
+  }
+
+  // Window Controls Integration
+  if (window.electronAPI) {
+    el.btnWinMin?.addEventListener('click', () => window.electronAPI.minimizeWindow());
+    el.btnWinMax?.addEventListener('click', () => window.electronAPI.maximizeWindow());
+    el.btnWinClose?.addEventListener('click', () => window.electronAPI.closeWindow());
+  }
+
+  // --- INITIALIZATION ---
+  init();
+
+  async function init() {
+    applyTheme(state.theme);
+    setupEventListeners();
+    setupSpeechRecognition();
+    updateBossProfileUI();
+    updateSpeedToggleUI();
+    updateHumanizeToggleUI();
+    updateMemoryUI();
+
+    // Remove empty un-messaged chats on startup
+    state.chats = state.chats.filter(c => c.messages && c.messages.length > 0);
+    saveChats();
+
+    renderChatHistory();
+    await fetchOllamaModels();
+
+    // Always start with a fresh New Chat on launch!
+    createNewChat();
+  }
+
+  function applyTheme(themeName) {
+    state.theme = themeName;
+    document.body.setAttribute('data-theme', themeName);
+    localStorage.setItem('app_theme', themeName);
+
+    document.querySelectorAll('.theme-option-btn').forEach(btn => {
+      if (btn.dataset.theme === themeName) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+  }
+
+  function updateSpeedToggleUI() {
+    if (state.fastMode) {
+      el.btnSpeedToggle.classList.add('active');
+      el.btnSpeedToggle.innerHTML = '⚡ Fast Mode (2K)';
+    } else {
+      el.btnSpeedToggle.classList.remove('active');
+      el.btnSpeedToggle.innerHTML = '🧠 Deep Mode (4K)';
+    }
+  }
+
+  function updateHumanizeToggleUI() {
+    const pill = document.getElementById('humanize-active-pill');
+    const settingToggle = document.getElementById('setting-humanize-toggle');
+
+    if (settingToggle) {
+      settingToggle.checked = state.humanizeMode;
+    }
+
+    if (pill) {
+      if (state.humanizeMode) {
+        pill.style.display = 'inline-flex';
+      } else {
+        pill.style.display = 'none';
+      }
+    }
+  }
+
+  function getHumanizerPrompt() {
+    if (!state.humanizeMode) return '';
+    return `\n\n[ULTRA ANTI-AI DETECTION DIRECTIVE - TARGET: 0% AI SCORE ON ZEROGPT, TURNITIN, COPYLEAKS, GPTZERO]
+CRITICAL MANDATE FOR UNDETECTABLE HUMAN WRITING:
+1. STRICT ZERO INTROS / OUTROS: Never use conversational AI greetings ("Hi!", "Sure!", "Certainly!", "I'd be happy to help", "Great question!") or robotic sign-offs ("Hope this helps!", "Let me know if you have questions", "In summary, quantum computing..."). Start IMMEDIATELY with the answer and end naturally.
+2. ASYMMETRIC BURSTINESS & SENTENCE VARIATION: Mix sentence lengths unpredictably. Place ultra-short 2-5 word sentences ("Here's the trick.", "It just works.", "That's key.") right next to longer multi-clause sentences. Break predictable AI cadence.
+3. CONVERSATIONAL HUMAN CONSTRAINTS: Use contractions ("it's", "don't", "you'll", "there's", "we're"). Use active voice, rhetorical hooks, and direct phrasing ("Think of it this way", "Truth is", "Look,").
+4. BANNED AI PHRASES & TRANSITIONS (DO NOT USE): "delve", "tapestry", "testament to", "it's worth noting", "furthermore", "moreover", "in conclusion", "imagine a world", "seamlessly", "intricate", "beacon", "holistic", "paramount", "pivotal", "multifaceted", "realm", "underscore", "foster", "harness", "let's explore".
+5. ASYMMETRIC PARAGRAPHS: Vary paragraph lengths randomly (e.g. 1 sentence, then 4 sentences, then 2 sentences). Never output symmetrical 3-sentence blocks.
+[END HUMANIZER DIRECTIVE]\n`;
+  }
+
+  // --- BOSS PROFILE MANAGER ---
+  function updateBossProfileUI() {
+    const profile = state.bossProfile;
+    el.bossNameBadge.textContent = profile.name || 'Boss';
+    el.bossInputName.value = profile.name || '';
+    el.bossInputRole.value = profile.role || '';
+    el.bossSelectStyle.value = profile.style || 'Executive & Direct (Concise, zero fluff)';
+    el.bossTextareaInstructions.value = profile.instructions || '';
+  }
+
+  function saveBossProfile() {
+    state.bossProfile = {
+      name: el.bossInputName.value.trim() || 'Boss',
+      role: el.bossInputRole.value.trim(),
+      style: el.bossSelectStyle.value,
+      instructions: el.bossTextareaInstructions.value.trim()
+    };
+    localStorage.setItem('boss_profile', JSON.stringify(state.bossProfile));
+    updateBossProfileUI();
+    el.bossModal.classList.remove('active');
+
+    // Also save boss name as a memory fact if not already there
+    if (state.bossProfile.name) {
+      memoryStore.addMemory(`User's Name/Title is ${state.bossProfile.name}`, 'Boss Profile');
+      updateMemoryUI();
+    }
+  }
+
+  function getFormattedBossPrompt() {
+    const p = state.bossProfile;
+    if (!p.name && !p.instructions) return '';
+
+    let text = `\n\n[USER / BOSS EXECUTIVE PROFILE]\n`;
+    text += `- Name/Title: ${p.name || 'Boss'}\n`;
+    if (p.role) text += `- Role/Profession: ${p.role}\n`;
+    text += `- Communication Style Preference: ${p.style}\n`;
+    if (p.instructions) text += `- Executive Instructions & Rules: ${p.instructions}\n`;
+    text += `[END BOSS PROFILE]\n`;
+    return text;
+  }
+
+  // --- OLLAMA MODEL MANAGEMENT ---
+  async function fetchOllamaModels() {
+    try {
+      el.ollamaStatusDot.className = 'status-dot';
+      el.ollamaStatusDot.title = 'Connecting to Ollama...';
+
+      const res = await fetch(`${state.ollamaHost}/api/tags`);
+      if (!res.ok) throw new Error('Ollama server returned error status');
+
+      const data = await res.json();
+      state.models = data.models || [];
+
+      el.ollamaStatusDot.className = 'status-dot online';
+      el.ollamaStatusDot.title = 'S.U.N.D.A.Y. Online (Ollama Engine Connected)';
+
+      renderModelDropdown();
+    } catch (err) {
+      console.warn('Ollama not reachable:', err);
+      el.ollamaStatusDot.className = 'status-dot';
+      el.ollamaStatusDot.title = 'Disconnected (Start Ollama server)';
+
+      el.modelDropdown.innerHTML = '<option value="">Ollama Offline</option>';
+      el.modelInfoBadge.innerHTML = '<span>Server Offline</span>';
+    }
+  }
+
+  function renderModelDropdown() {
+    if (state.models.length === 0) {
+      el.modelDropdown.innerHTML = '<option value="">No models installed</option>';
+      return;
+    }
+
+    el.modelDropdown.innerHTML = state.models.map(m => `
+      <option value="${m.name}" ${m.name === state.activeModel ? 'selected' : ''}>
+        ${m.name}
+      </option>
+    `).join('');
+
+    if (!state.activeModel || !state.models.some(m => m.name === state.activeModel)) {
+      state.activeModel = state.models[0].name;
+      localStorage.setItem('active_model', state.activeModel);
+    }
+
+    updateModelDetails();
+  }
+
+  function updateModelDetails() {
+    const model = state.models.find(m => m.name === state.activeModel);
+    if (model) {
+      const paramSize = model.details?.parameter_size || 'N/A';
+      const quant = model.details?.quantization_level || '';
+      el.modelInfoBadge.innerHTML = `
+        <span>Params: <strong>${paramSize}</strong></span>
+        <span>${quant}</span>
+      `;
+      el.currentModelIndicator.textContent = `Model: ${state.activeModel}`;
+    }
+  }
+
+  // --- CHAT SESSION MANAGEMENT ---
+  function createNewChat() {
+    // If active chat is already empty, just load it
+    const activeChat = state.chats.find(c => c.id === state.activeChatId);
+    if (activeChat && activeChat.messages.length === 0) {
+      renderMessages([]);
+      return;
+    }
+
+    const newChat = {
+      id: 'chat_' + Date.now(),
+      title: 'New Conversation',
+      messages: [],
+      createdAt: new Date().toISOString()
+    };
+    state.chats.unshift(newChat);
+    saveChats();
+    loadChat(newChat.id);
+    renderChatHistory();
+  }
+
+  function loadChat(chatId) {
+    state.activeChatId = chatId;
+    const chat = state.chats.find(c => c.id === chatId);
+    if (!chat) return;
+
+    el.activeChatTitle.textContent = chat.title || 'New Conversation';
+    renderMessages(chat.messages);
+    renderChatHistory();
+  }
+
+  function saveChats() {
+    localStorage.setItem('ollama_chats', JSON.stringify(state.chats));
+  }
+
+  function deleteChat(chatId, e) {
+    if (e) e.stopPropagation();
+    state.chats = state.chats.filter(c => c.id !== chatId);
+    saveChats();
+
+    if (state.activeChatId === chatId) {
+      if (state.chats.length > 0) {
+        loadChat(state.chats[0].id);
+      } else {
+        createNewChat();
+      }
+    } else {
+      renderChatHistory();
+    }
+  }
+
+  function renderChatHistory() {
+    const filter = el.historySearchInput.value.toLowerCase().trim();
+    const filtered = state.chats.filter(c => c.title.toLowerCase().includes(filter));
+
+    el.chatHistoryList.innerHTML = filtered.map(c => `
+      <div class="history-item ${c.id === state.activeChatId ? 'active' : ''}" data-id="${c.id}">
+        <span style="overflow: hidden; text-overflow: ellipsis;">💬 ${escapeHtml(c.title)}</span>
+        <div class="history-actions">
+          <button class="hist-action-btn btn-del-chat" data-id="${c.id}" title="Delete Chat">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+
+    el.chatHistoryList.querySelectorAll('.history-item').forEach(item => {
+      item.addEventListener('click', () => loadChat(item.dataset.id));
+    });
+
+    el.chatHistoryList.querySelectorAll('.btn-del-chat').forEach(btn => {
+      btn.addEventListener('click', (e) => deleteChat(btn.dataset.id, e));
+    });
+  }
+
+  // --- MESSAGE RENDERING & TTS READ ALOUD ---
+  function renderMessages(messages) {
+    el.messagesViewport.innerHTML = '';
+
+    if (!messages || messages.length === 0) {
+      el.emptyState.style.display = 'block';
+      el.messagesViewport.appendChild(el.emptyState);
+      return;
+    }
+
+    el.emptyState.style.display = 'none';
+
+    messages.forEach(msg => {
+      appendMessageToUI(msg.role, msg.content, false);
+    });
+
+    scrollToBottom();
+  }
+
+  function appendMessageToUI(role, content, isStreaming = false) {
+    const isUser = role === 'user';
+    const row = document.createElement('div');
+    row.className = `msg-row ${role}`;
+
+    const avatarText = isUser ? (state.bossProfile.name ? state.bossProfile.name.substring(0, 3).toUpperCase() : 'YOU') : 'S.U.';
+    const parsedHTML = formatMarkdown(content);
+
+    row.innerHTML = `
+      <div class="msg-avatar">${avatarText}</div>
+      <div class="msg-content-wrapper">
+        <div class="msg-header-name">
+          <span>${isUser ? (state.bossProfile.name || 'You') : 'S.U.N.D.A.Y.'}</span>
+          ${!isUser ? `<button class="copy-code-btn btn-read-aloud" style="margin-left: 8px;" title="Read Aloud">🔊 Listen</button>` : ''}
+          <button class="copy-code-btn btn-copy-msg" style="margin-left: 6px;" title="Copy Message">📋 Copy</button>
+        </div>
+        <div class="msg-bubble">${parsedHTML}</div>
+      </div>
+    `;
+
+    el.messagesViewport.appendChild(row);
+
+    const ttsBtn = row.querySelector('.btn-read-aloud');
+    if (ttsBtn) {
+      ttsBtn.addEventListener('click', () => {
+        const textToRead = row.querySelector('.msg-bubble').innerText;
+        speakText(textToRead, ttsBtn);
+      });
+    }
+
+    // Dynamic Copy Message (extracts current live bubble text)
+    const copyMsgBtn = row.querySelector('.btn-copy-msg');
+    if (copyMsgBtn) {
+      copyMsgBtn.addEventListener('click', () => {
+        const bubble = row.querySelector('.msg-bubble');
+        const textToCopy = bubble ? bubble.innerText : content;
+        copyToClipboard(textToCopy);
+        copyMsgBtn.textContent = '✓ Copied!';
+        setTimeout(() => copyMsgBtn.textContent = '📋 Copy', 2000);
+      });
+    }
+
+    // Dynamic Code Block Copy listeners
+    attachCodeCopyListeners(row);
+
+    scrollToBottom();
+    return row;
+  }
+
+  function attachCodeCopyListeners(container) {
+    container.querySelectorAll('.code-block-container').forEach(block => {
+      const btn = block.querySelector('.btn-copy-code');
+      const pre = block.querySelector('pre');
+      if (btn && pre) {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          copyToClipboard(pre.innerText);
+          btn.textContent = '✓ Copied!';
+          setTimeout(() => btn.textContent = '📋 Copy Code', 2000);
+        };
+      }
+    });
+  }
+
+  function speakText(text, btnEl) {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+
+      if (btnEl.dataset.speaking === 'true') {
+        btnEl.dataset.speaking = 'false';
+        btnEl.textContent = '🔊 Listen';
+        return;
+      }
+
+      const cleanText = text.replace(/```[\s\S]*?```/g, 'Code block omitted.')
+                            .replace(/[*_#`[\]()]/g, '');
+
+      const utterance = new SpeechSynthesisUtterance(cleanText);
+      utterance.rate = 1.0;
+      utterance.pitch = 1.0;
+
+      btnEl.dataset.speaking = 'true';
+      btnEl.textContent = '⏹ Stop Voice';
+
+      utterance.onend = () => {
+        btnEl.dataset.speaking = 'false';
+        btnEl.textContent = '🔊 Listen';
+      };
+
+      window.speechSynthesis.speak(utterance);
+    } else {
+      alert('Speech synthesis is not supported in this browser environment.');
+    }
+  }
+
+  function formatMarkdown(text) {
+    if (!text) return '';
+
+    let html = window.marked ? marked.parse(text) : escapeHtml(text);
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+
+    tempDiv.querySelectorAll('pre code').forEach((codeEl) => {
+      const pre = codeEl.parentElement;
+      const langClass = Array.from(codeEl.classList).find(c => c.startsWith('language-'));
+      const lang = langClass ? langClass.replace('language-', '') : 'code';
+
+      const container = document.createElement('div');
+      container.className = 'code-block-container';
+      container.innerHTML = `
+        <div class="code-header">
+          <span>${lang}</span>
+          <button class="copy-code-btn btn-copy-code">📋 Copy Code</button>
+        </div>
+        <pre>${codeEl.innerHTML}</pre>
+      `;
+
+      pre.replaceWith(container);
+    });
+
+    return tempDiv.innerHTML;
+  }
+
+  function scrollToBottom() {
+    el.messagesViewport.scrollTop = el.messagesViewport.scrollHeight;
+  }
+
+  // --- FILE ATTACHMENTS & VOICE SPEECH TO TEXT ---
+  function setupSpeechRecognition() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      state.speechRecognition = new SpeechRecognition();
+      state.speechRecognition.continuous = false;
+      state.speechRecognition.interimResults = false;
+      state.speechRecognition.lang = 'en-US';
+
+      state.speechRecognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        el.chatTextarea.value += (el.chatTextarea.value ? ' ' : '') + transcript;
+        el.chatTextarea.style.height = 'auto';
+        el.chatTextarea.style.height = Math.min(el.chatTextarea.scrollHeight, 160) + 'px';
+      };
+
+      state.speechRecognition.onend = () => {
+        state.isListening = false;
+        el.btnVoiceInput.classList.remove('listening');
+        el.btnVoiceInput.innerHTML = '🎙️ Speak';
+      };
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (!state.speechRecognition) {
+      alert('Speech recognition is not supported in this window.');
+      return;
+    }
+
+    if (state.isListening) {
+      state.speechRecognition.stop();
+    } else {
+      state.speechRecognition.start();
+      state.isListening = true;
+      el.btnVoiceInput.classList.add('listening');
+      el.btnVoiceInput.innerHTML = '🎙️ Listening...';
+    }
+  }
+
+  function renderAttachedFilesUI() {
+    if (state.attachedFiles.length === 0) {
+      el.attachedFilesContainer.style.display = 'none';
+      return;
+    }
+
+    el.attachedFilesContainer.style.display = 'flex';
+    el.attachedFilesContainer.innerHTML = state.attachedFiles.map((f, idx) => `
+      <div class="file-chip">
+        <span>📄 ${escapeHtml(f.name)}</span>
+        <span class="remove-file-btn" data-idx="${idx}">✕</span>
+      </div>
+    `).join('');
+
+    el.attachedFilesContainer.querySelectorAll('.remove-file-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx);
+        state.attachedFiles.splice(idx, 1);
+        renderAttachedFilesUI();
+      });
+    });
+  }
+
+  // --- SENDING MESSAGES & STREAMING ---
+  async function sendMessage() {
+    let userText = el.chatTextarea.value.trim();
+    if ((!userText && state.attachedFiles.length === 0) || state.isGenerating) return;
+
+    if (!state.activeModel) {
+      alert('Please select an installed Ollama model first.');
+      return;
+    }
+
+    if (state.attachedFiles.length > 0) {
+      let fileContext = '\n\n[ATTACHED FILES]:\n';
+      state.attachedFiles.forEach(f => {
+        fileContext += `--- FILE: ${f.name} ---\n${f.content}\n--- END FILE ---\n`;
+      });
+      userText = (userText ? userText + '\n' : '') + fileContext;
+      state.attachedFiles = [];
+      renderAttachedFilesUI();
+    }
+
+    const extracted = memoryStore.autoExtractMemory(userText);
+    if (extracted.length > 0) {
+      updateMemoryUI();
+    }
+
+    const chat = state.chats.find(c => c.id === state.activeChatId);
+    if (!chat) return;
+
+    if (chat.messages.length === 0) {
+      chat.title = userText.slice(0, 30) + (userText.length > 30 ? '...' : '');
+      el.activeChatTitle.textContent = chat.title;
+      renderChatHistory();
+    }
+
+    chat.messages.push({ role: 'user', content: userText });
+    saveChats();
+
+    el.emptyState.style.display = 'none';
+    appendMessageToUI('user', userText);
+
+    el.chatTextarea.value = '';
+    el.chatTextarea.style.height = 'auto';
+
+    // Combine Base System Prompt + Boss Executive Profile + Anti-AI Humanizer + Long-Term Memory
+    const bossPromptText = getFormattedBossPrompt();
+    const humanizerPromptText = getHumanizerPrompt();
+    const memoryPromptText = memoryStore.getSystemMemoryPrompt();
+    const combinedSystemPrompt = `${state.systemPrompt}${bossPromptText}${humanizerPromptText}${memoryPromptText}`;
+
+    const messagesPayload = [
+      { role: 'system', content: combinedSystemPrompt },
+      ...chat.messages.map(m => ({ role: m.role, content: m.content }))
+    ];
+
+    setGeneratingState(true);
+
+    const assistantRow = appendMessageToUI('assistant', '...', true);
+    const bubbleEl = assistantRow.querySelector('.msg-bubble');
+    let fullResponse = '';
+
+    state.abortController = new AbortController();
+
+    const speedOptions = {
+      temperature: state.humanizeMode ? 0.85 : state.temperature, // Higher temperature variance for human style
+      num_ctx: state.fastMode ? 2048 : 4096,
+      top_k: 50,
+      top_p: 0.95,
+      repeat_penalty: 1.15
+    };
+
+    let renderScheduled = false;
+    let startTime = Date.now();
+    let tokenCount = 0;
+    el.tokensSpeedBadge.style.display = 'inline-flex';
+    el.tokensSpeedBadge.textContent = '⚡ 0.0 t/s';
+
+    try {
+      const response = await fetch(`${state.ollamaHost}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: state.abortController.signal,
+        body: JSON.stringify({
+          model: state.activeModel,
+          messages: messagesPayload,
+          stream: true,
+          options: speedOptions
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: Failed to communicate with Ollama.`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        const chunk = decoder.decode(value, { stream: true });
+        const lines = chunk.split('\n').filter(l => l.trim());
+
+        for (const line of lines) {
+          try {
+            const json = JSON.parse(line);
+            if (json.message?.content) {
+              fullResponse += json.message.content;
+              tokenCount++;
+
+              const elapsedSec = (Date.now() - startTime) / 1000;
+              if (elapsedSec > 0) {
+                const tps = (tokenCount / elapsedSec).toFixed(1);
+                el.tokensSpeedBadge.textContent = `⚡ ${tps} t/s`;
+              }
+
+              if (!renderScheduled) {
+                renderScheduled = true;
+                requestAnimationFrame(() => {
+                  bubbleEl.innerHTML = formatMarkdown(fullResponse);
+                  scrollToBottom();
+                  renderScheduled = false;
+                });
+              }
+            }
+          } catch (e) {
+            // Ignore partial lines
+          }
+        }
+      }
+
+      bubbleEl.innerHTML = formatMarkdown(fullResponse);
+      attachCodeCopyListeners(assistantRow);
+      scrollToBottom();
+
+      memoryStore.autoExtractMemory(fullResponse);
+      chat.messages.push({ role: 'assistant', content: fullResponse });
+      saveChats();
+
+    } catch (err) {
+      if (err.name === 'AbortError') {
+        fullResponse += ' *(Generation stopped by user)*';
+      } else {
+        console.error('Streaming error:', err);
+        fullResponse = `⚠️ **Error**: Unable to reach Ollama model \`${state.activeModel}\`. Please ensure Ollama service is running locally on \`${state.ollamaHost}\`.`;
+      }
+      bubbleEl.innerHTML = formatMarkdown(fullResponse);
+      chat.messages.push({ role: 'assistant', content: fullResponse });
+      saveChats();
+    } finally {
+      setGeneratingState(false);
+    }
+  }
+
+  function setGeneratingState(isGen) {
+    state.isGenerating = isGen;
+    if (isGen) {
+      el.btnSendMsg.style.display = 'none';
+      el.btnStopStream.style.display = 'flex';
+    } else {
+      el.btnSendMsg.style.display = 'flex';
+      el.btnStopStream.style.display = 'none';
+      state.abortController = null;
+    }
+  }
+
+  // --- MEMORY BANK UI CONTROLLER ---
+  function updateMemoryUI() {
+    const memories = memoryStore.getMemories();
+    el.memoryCountBadge.textContent = memories.length;
+
+    if (memories.length === 0) {
+      el.memoryListContainer.innerHTML = '<div style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px;">No stored memories yet. Tell S.U.N.D.A.Y. facts about yourself!</div>';
+      return;
+    }
+
+    el.memoryListContainer.innerHTML = memories.map(m => `
+      <div class="mem-item">
+        <div class="mem-item-text">
+          <span class="mem-tag">${escapeHtml(m.category)}</span>
+          <span>${escapeHtml(m.fact)}</span>
+        </div>
+        <button class="hist-action-btn btn-del-mem" data-id="${m.id}" title="Forget Fact">✕</button>
+      </div>
+    `).join('');
+
+    el.memoryListContainer.querySelectorAll('.btn-del-mem').forEach(btn => {
+      btn.addEventListener('click', () => {
+        memoryStore.deleteMemory(btn.dataset.id);
+        updateMemoryUI();
+      });
+    });
+  }
+
+  // --- EVENT LISTENERS SETUP ---
+  function setupEventListeners() {
+    // Model Select
+    el.modelDropdown.addEventListener('change', (e) => {
+      state.activeModel = e.target.value;
+      localStorage.setItem('active_model', state.activeModel);
+      updateModelDetails();
+    });
+
+    el.btnRefreshModels.addEventListener('click', () => fetchOllamaModels());
+
+    // Speed Toggle
+    el.btnSpeedToggle.addEventListener('click', () => {
+      state.fastMode = !state.fastMode;
+      localStorage.setItem('fast_mode', state.fastMode);
+      updateSpeedToggleUI();
+    });
+
+    // Humanize Mode Toggle
+    el.btnHumanizeToggle?.addEventListener('click', () => {
+      state.humanizeMode = !state.humanizeMode;
+      localStorage.setItem('humanize_mode', state.humanizeMode);
+      updateHumanizeToggleUI();
+    });
+
+    // Theme Switchers
+    document.querySelectorAll('.theme-option-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+    });
+
+    // Boss Profile Modal
+    el.btnOpenBossModal.addEventListener('click', () => {
+      updateBossProfileUI();
+      el.bossModal.classList.add('active');
+    });
+    el.btnOpenBossHeader.addEventListener('click', () => {
+      updateBossProfileUI();
+      el.bossModal.classList.add('active');
+    });
+    el.btnCloseBossModal.addEventListener('click', () => el.bossModal.classList.remove('active'));
+    el.btnSaveBossProfile.addEventListener('click', saveBossProfile);
+
+    // File Attachment
+    el.btnAttachFile.addEventListener('click', () => el.fileInputHidden.click());
+    el.fileInputHidden.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          state.attachedFiles.push({ name: file.name, content: evt.target.result });
+          renderAttachedFilesUI();
+        };
+        reader.readAsText(file);
+      });
+      el.fileInputHidden.value = '';
+    });
+
+    // Voice Input
+    el.btnVoiceInput.addEventListener('click', toggleVoiceInput);
+
+    // New Chat
+    el.btnNewChat.addEventListener('click', () => createNewChat());
+
+    // Send Message
+    el.btnSendMsg.addEventListener('click', sendMessage);
+    el.chatTextarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    // Auto-growing Textarea
+    el.chatTextarea.addEventListener('input', () => {
+      el.chatTextarea.style.height = 'auto';
+      el.chatTextarea.style.height = Math.min(el.chatTextarea.scrollHeight, 160) + 'px';
+    });
+
+    // Stop Stream
+    el.btnStopStream.addEventListener('click', () => {
+      if (state.abortController) {
+        state.abortController.abort();
+      }
+    });
+
+    // Preset Prompt Cards
+    document.querySelectorAll('.preset-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const prompt = card.dataset.prompt;
+        if (prompt) {
+          el.chatTextarea.value = prompt;
+          sendMessage();
+        }
+      });
+    });
+
+    // Search History
+    el.historySearchInput.addEventListener('input', () => renderChatHistory());
+
+    // Clear Chat
+    el.btnClearChat.addEventListener('click', () => {
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (chat) {
+        chat.messages = [];
+        saveChats();
+        renderMessages([]);
+      }
+    });
+
+    // Copy All Conversation
+    el.btnCopyAll?.addEventListener('click', () => {
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat || chat.messages.length === 0) return;
+
+      let fullText = ``;
+      chat.messages.forEach(m => {
+        const sender = m.role === 'user' ? `[${state.bossProfile.name || 'You'}]` : `[S.U.N.D.A.Y.]`;
+        fullText += `${sender}:\n${m.content}\n\n`;
+      });
+
+      copyToClipboard(fullText.trim());
+      el.btnCopyAll.textContent = '✓ All Copied!';
+      setTimeout(() => el.btnCopyAll.textContent = '📋 Copy All', 2000);
+    });
+
+    // Export Markdown (.MD)
+    el.btnExportMd.addEventListener('click', () => {
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat || chat.messages.length === 0) return;
+
+      let md = `# ${chat.title}\n*Exported from S.U.N.D.A.Y. AI OS - ${new Date().toLocaleDateString()}*\n\n---\n\n`;
+      chat.messages.forEach(m => {
+        const sender = m.role === 'user' ? `### 👤 ${state.bossProfile.name || 'You'}` : '### 🤖 S.U.N.D.A.Y.';
+        md += `${sender}\n${m.content}\n\n`;
+      });
+
+      const blob = new Blob([md], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${chat.title.replace(/[^a-z0-9]/gi, '_')}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Export JSON (.JSON)
+    el.btnExportChat.addEventListener('click', () => {
+      const chat = state.chats.find(c => c.id === state.activeChatId);
+      if (!chat || chat.messages.length === 0) return;
+
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(chat, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `${chat.title.replace(/[^a-z0-9]/gi, '_')}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    });
+
+    // Memory Modal
+    el.btnOpenMemoryModal.addEventListener('click', () => {
+      updateMemoryUI();
+      el.memoryModal.classList.add('active');
+    });
+    el.btnCloseMemoryModal.addEventListener('click', () => el.memoryModal.classList.remove('active'));
+
+    el.btnAddMemoryManual.addEventListener('click', () => {
+      const val = el.inputNewMemory.value;
+      if (val) {
+        memoryStore.addMemory(val, 'User Custom');
+        el.inputNewMemory.value = '';
+        updateMemoryUI();
+      }
+    });
+
+    el.btnClearAllMemories.addEventListener('click', () => {
+      if (confirm('Are you sure you want to clear all stored memories?')) {
+        memoryStore.clearAllMemories();
+        updateMemoryUI();
+      }
+    });
+
+    // Export Dropdown Toggle
+    const exportBtn = document.getElementById('btn-export-dropdown');
+    const exportWrapper = exportBtn?.parentElement;
+    if (exportBtn && exportWrapper) {
+      exportBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        exportWrapper.classList.toggle('active');
+      });
+      document.addEventListener('click', () => {
+        exportWrapper.classList.remove('active');
+      });
+    }
+
+    // Settings Modal
+    el.btnOpenSettingsModal.addEventListener('click', () => el.settingsModal.classList.add('active'));
+    el.btnCloseSettingsModal.addEventListener('click', () => el.settingsModal.classList.remove('active'));
+
+    const settingHumanizeToggle = document.getElementById('setting-humanize-toggle');
+    if (settingHumanizeToggle) {
+      settingHumanizeToggle.addEventListener('change', (e) => {
+        state.humanizeMode = e.target.checked;
+        localStorage.setItem('humanize_mode', state.humanizeMode);
+        updateHumanizeToggleUI();
+      });
+    }
+
+    el.settingTemperature.addEventListener('input', (e) => {
+      state.temperature = parseFloat(e.target.value);
+      el.tempValDisplay.textContent = state.temperature;
+      localStorage.setItem('temperature', state.temperature);
+    });
+
+    el.settingOllamaHost.addEventListener('change', (e) => {
+      state.ollamaHost = e.target.value.trim();
+      localStorage.setItem('ollama_host', state.ollamaHost);
+      fetchOllamaModels();
+    });
+
+    el.settingSystemPrompt.addEventListener('change', (e) => {
+      state.systemPrompt = e.target.value.trim();
+      localStorage.setItem('system_prompt', state.systemPrompt);
+    });
+  }
+
+  function copyToClipboard(text) {
+    if (!text) return false;
+
+    // 1. Native Electron IPC API (100% guaranteed on Desktop app)
+    if (window.electronAPI && window.electronAPI.copyText) {
+      window.electronAPI.copyText(text);
+      return true;
+    }
+
+    // 2. Web Clipboard API
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(err => {
+        console.warn('Clipboard write failed, attempting fallback:', err);
+        fallbackCopyText(text);
+      });
+      return true;
+    }
+
+    // 3. Document execCommand fallback
+    return fallbackCopyText(text);
+  }
+
+  function fallbackCopyText(text) {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.left = '-999999px';
+    textArea.style.top = '-999999px';
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    try {
+      document.execCommand('copy');
+      textArea.remove();
+      return true;
+    } catch (err) {
+      console.error('ExecCommand copy failed:', err);
+      textArea.remove();
+      return false;
+    }
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/"/g, "&quot;")
+              .replace(/'/g, "&#039;");
+  }
+});

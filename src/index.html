@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>S.U.N.D.A.Y.</title>
+  
+  <!-- Highlight.js CSS -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/tokyo-night-dark.min.css">
+  <!-- KaTeX CSS -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
+  
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="cyan">
+
+  <!-- NATIVE WINDOW TITLEBAR -->
+  <div class="titlebar">
+    <div class="titlebar-brand">
+      <img src="../assets/app_icon.jpg" alt="S.U.N.D.A.Y. Icon">
+      <span>S.U.N.D.A.Y.</span>
+    </div>
+    <div class="titlebar-actions">
+      <button class="win-btn" id="btn-win-min" title="Minimize">—</button>
+      <button class="win-btn" id="btn-win-max" title="Maximize">▢</button>
+      <button class="win-btn close" id="btn-win-close" title="Close">✕</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP CONTAINER -->
+  <div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <button class="new-chat-btn" id="btn-new-chat">
+        <span>+</span> New Chat
+      </button>
+
+      <!-- CLEAN MODEL SELECTOR SECTION -->
+      <div class="model-section">
+        <div class="model-header">
+          <span>Ollama Engine</span>
+          <span class="status-dot" id="ollama-status-dot" title="Checking status..."></span>
+        </div>
+        <div class="model-dropdown-container">
+          <select class="model-select" id="model-select-dropdown">
+            <option value="">Loading models...</option>
+          </select>
+          <button class="refresh-models-btn" id="btn-refresh-models" title="Refresh local models">🔄</button>
+        </div>
+
+        <!-- SPEED MODE TOGGLE -->
+        <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between;">
+          <div class="model-info-badge" id="model-info-badge">
+            <span>Params: --</span>
+          </div>
+          <button class="speed-toggle-btn active" id="btn-speed-toggle" title="Toggle Fast Mode vs Deep Mode">
+            ⚡ Fast Mode (2K)
+          </button>
+        </div>
+      </div>
+
+      <!-- SEARCH BAR -->
+      <div class="sidebar-search">
+        <input type="text" class="search-input" id="history-search-input" placeholder="Search conversations...">
+      </div>
+
+      <!-- CHAT HISTORY LIST -->
+      <div class="history-label">Recent Chats</div>
+      <div class="chat-history-list" id="chat-history-list">
+        <!-- Dynamic chat history items -->
+      </div>
+
+      <!-- SIDEBAR FOOTER -->
+      <div class="sidebar-footer">
+        <button class="nav-btn boss-btn" id="btn-open-boss-modal" style="color: #fbbf24;">
+          👑 Boss Profile
+          <span class="memory-badge" style="background: #f59e0b;" id="boss-name-badge">Boss</span>
+        </button>
+        <button class="nav-btn memory-btn" id="btn-open-memory-modal">
+          🧠 Memory Bank
+          <span class="memory-badge" id="memory-count-badge">0</span>
+        </button>
+        <button class="nav-btn" id="btn-open-settings-modal">
+          ⚙️ Settings & Themes
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN CHAT AREA -->
+    <main class="main-chat">
+
+      <!-- CLEAN CHAT HEADER -->
+      <header class="chat-header">
+        <div class="chat-title-info">
+          <h2 class="active-chat-title" id="active-chat-title">New Conversation</h2>
+          <span class="memory-active-pill" id="memory-active-pill">
+            🧠 Memory Active
+          </span>
+          <span class="humanize-active-pill" id="humanize-active-pill" title="0% AI Humanizer Active">
+            🎭 0% AI Humanizer
+          </span>
+          <span class="tokens-speed-badge" id="tokens-speed-badge" style="display: none;">
+            ⚡ 0.0 t/s
+          </span>
+        </div>
+        <div class="chat-header-actions">
+          <button class="icon-btn" id="btn-copy-all" title="Copy Full Conversation">
+            📋 Copy All
+          </button>
+          <button class="icon-btn" id="btn-open-boss-header" title="Edit Boss Profile" style="border-color: rgba(251, 191, 36, 0.4); color: #fbbf24;">
+            👑 Boss Info
+          </button>
+          
+          <!-- EXPORT DROPDOWN MENU -->
+          <div class="dropdown-wrapper">
+            <button class="icon-btn" id="btn-export-dropdown">
+              📥 Export ▾
+            </button>
+            <div class="dropdown-menu" id="export-menu">
+              <div class="dropdown-item" id="btn-export-md">📄 Export Markdown (.md)</div>
+              <div class="dropdown-item" id="btn-export-chat">💾 Export JSON (.json)</div>
+            </div>
+          </div>
+
+          <button class="icon-btn" id="btn-clear-chat" title="Clear Messages">
+            🗑️ Clear
+          </button>
+        </div>
+      </header>
+
+      <!-- MESSAGES VIEWPORT -->
+      <div class="messages-viewport" id="messages-viewport">
+
+        <!-- EMPTY STATE -->
+        <div class="empty-state" id="empty-state">
+          <img src="../assets/app_icon.jpg" class="empty-logo" alt="Logo">
+          <h2>I am S.U.N.D.A.Y. How can I assist you?</h2>
+          <p>Voice dictation, read-aloud TTS, document analysis, memory engine & 0% AI humanization enabled.</p>
+          
+          <div class="preset-grid">
+            <div class="preset-card" data-prompt="Design a modern Python REST API using FastAPI with clean architecture and step-by-step code.">
+              <div class="preset-title">💻 Code Architecture</div>
+              <div class="preset-desc">Design a modern Python FastAPI project</div>
+            </div>
+            <div class="preset-card" data-prompt="Explain quantum computing in simple terms with analogies a 10-year-old can understand.">
+              <div class="preset-title">💡 Explain Concept</div>
+              <div class="preset-desc">Quantum computing explained simply</div>
+            </div>
+            <div class="preset-card" data-prompt="Write a professional summary and key takeaways for a high-level project roadmap.">
+              <div class="preset-title">📄 Executive Summary</div>
+              <div class="preset-desc">Summarize key business strategies</div>
+            </div>
+            <div class="preset-card" data-prompt="My name is Alex. Remember that my favorite programming language is Python.">
+              <div class="preset-title">🧠 Test Memory Engine</div>
+              <div class="preset-desc">Teach S.U.N.D.A.Y. facts about yourself</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- INPUT AREA CONTAINER -->
+      <div class="input-area-container">
+        <!-- ATTACHED FILES CONTAINER -->
+        <div class="attached-files-container" id="attached-files-container" style="display: none;"></div>
+
+        <div class="input-box-wrapper">
+          <textarea class="chat-textarea" id="chat-textarea" placeholder="Message S.U.N.D.A.Y.... (Shift+Enter for new line)" rows="1"></textarea>
+          
+          <div class="input-controls">
+            <div class="input-actions-left">
+              <button class="tool-btn" id="btn-attach-file" title="Attach Text/Code File">
+                📎 Attach File
+              </button>
+              <input type="file" id="file-input-hidden" style="display: none;" accept=".txt,.md,.js,.py,.json,.html,.css,.cpp,.c,.h,.rs,.go,.java">
+              
+              <button class="tool-btn" id="btn-voice-input" title="Voice Input (Speech-to-Text)">
+                🎙️ Speak
+              </button>
+
+              <span style="font-size: 11px; color: var(--text-muted);" id="current-model-indicator">Model: llama3</span>
+            </div>
+            <button class="send-btn" id="btn-send-msg" title="Send Message">
+              ↑
+            </button>
+            <button class="stop-btn" id="btn-stop-stream">
+              ⏹ Stop
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- BOSS PROFILE MODAL -->
+  <div class="modal-overlay" id="boss-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>👑 Boss Profile & Personal Instructions</h3>
+        <button class="close-modal-btn" id="btn-close-boss-modal">✕</button>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted);">Configure your details and custom instructions so S.U.N.D.A.Y. knows who you are and how to assist you.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+        <div style="display: flex; gap: 10px;">
+          <div style="flex: 1;">
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Your Name / Title</label>
+            <input type="text" class="search-input" id="boss-input-name" placeholder="e.g. Boss Alex / CEO">
+          </div>
+          <div style="flex: 1;">
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Role / Profession</label>
+            <input type="text" class="search-input" id="boss-input-role" placeholder="e.g. Lead Software Engineer">
+          </div>
+        </div>
+
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Preferred Response Style / Tone</label>
+          <select class="search-input" id="boss-select-style" style="cursor: pointer;">
+            <option value="Executive & Direct (Concise, zero fluff)">Executive & Direct (Concise, zero fluff)</option>
+            <option value="Detailed Technical (In-depth explanations with code)">Detailed Technical (In-depth code & logic)</option>
+            <option value="Casual & Friendly (Warm, conversational)">Casual & Friendly (Warm & conversational)</option>
+            <option value="Creative & Strategic (Innovative ideas & roadmaps)">Creative & Strategic (Ideas & vision)</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Custom Boss Instructions & Guidelines</label>
+          <textarea class="search-input" id="boss-textarea-instructions" rows="4" placeholder="Enter special rules (e.g. 'Always address me as Boss', 'Default to Python', 'Provide step-by-step solutions without unnecessary intro text')..."></textarea>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+        <button class="icon-btn" id="btn-save-boss-profile" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #0b0d14; font-weight: 700;">💾 Save Boss Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MEMORY BANK MODAL -->
+  <div class="modal-overlay" id="memory-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🧠 Persistent Memory Bank</h3>
+        <button class="close-modal-btn" id="btn-close-memory-modal">✕</button>
+      </div>
+      <p style="font-size: 12px; color: var(--text-muted);">S.U.N.D.A.Y. automatically extracts and remembers facts you share in conversation.</p>
+      
+      <div class="add-mem-box">
+        <input type="text" class="add-mem-input" id="input-new-memory" placeholder="Add custom fact (e.g., 'User works as Senior Engineer')">
+        <button class="icon-btn" id="btn-add-memory-manual" style="background: var(--accent-purple); color: #fff;">+ Add</button>
+      </div>
+
+      <div class="memory-list-container" id="memory-list-container">
+        <!-- Memory Items -->
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+        <button class="icon-btn" id="btn-clear-all-memories" style="color: #ff5252;">Clear All Memories</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ S.U.N.D.A.Y. Settings & Themes</h3>
+        <button class="close-modal-btn" id="btn-close-settings-modal">✕</button>
+      </div>
+      
+      <div style="display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 6px;">Color Theme</label>
+          <div style="display: flex; gap: 8px;">
+            <button class="theme-option-btn active" data-theme="cyan">Cyan Neon</button>
+            <button class="theme-option-btn" data-theme="green">Matrix Green</button>
+            <button class="theme-option-btn" data-theme="purple">Violet Glow</button>
+            <button class="theme-option-btn" data-theme="amber">Sunset Amber</button>
+          </div>
+        </div>
+
+        <!-- 0% AI ANTI-DETECTION ENGINE SETTINGS -->
+        <div style="background: rgba(255, 0, 127, 0.08); border: 1px solid rgba(255, 0, 127, 0.3); border-radius: 8px; padding: 12px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+            <label style="font-weight: 700; color: #ff007f; display: flex; align-items: center; gap: 6px;">
+              🎭 Anti-AI Detection Engine (ZeroGPT / Turnitin Bypasser)
+            </label>
+            <input type="checkbox" id="setting-humanize-toggle" checked style="accent-color: #ff007f; width: 18px; height: 18px; cursor: pointer;">
+          </div>
+          <p style="font-size: 11px; color: var(--text-muted); line-height: 1.4;">Automatically formats output with high burstiness, asymmetric paragraph structures, and zero AI clichés to achieve 0% AI detection scores across ZeroGPT, Turnitin, Copyleaks, and GPTZero.</p>
+        </div>
+
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Ollama API Host URL</label>
+          <input type="text" class="search-input" id="setting-ollama-host" value="http://localhost:11434">
+        </div>
+
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Temperature: <span id="temp-val-display">0.7</span></label>
+          <input type="range" min="0" max="1" step="0.05" value="0.7" style="width: 100%; cursor: pointer;" id="setting-temperature">
+        </div>
+
+        <div>
+          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Base System Instruction</label>
+          <textarea class="search-input" id="setting-system-prompt" rows="3" placeholder="Default system prompt...">You are S.U.N.D.A.Y., a highly intelligent, fast, and helpful AI assistant.</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- External Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css"></script>
+
+  <!-- Local App Logic -->
+  <script src="memory_store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
