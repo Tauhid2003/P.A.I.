@@ -37,16 +37,11 @@
         <span>+</span> New Chat
       </button>
 
-      <!-- SLEEK & MINIMALIST MODEL SELECTOR SECTION -->
+      <!-- MODEL SELECTOR SECTION -->
       <div class="model-section">
         <div class="model-header">
-          <span style="display: flex; align-items: center; gap: 6px;">
-            <span>Ollama Engine</span>
-            <span class="status-dot" id="ollama-status-dot" title="Checking status..."></span>
-          </span>
-          <button class="icon-btn" id="btn-open-hardware-recommender" style="padding: 2px 6px; font-size: 10px; border-color: rgba(105, 240, 174, 0.4); color: #69f0ae;" title="Hardware Specs & Recommended Models">
-            💻 Hardware
-          </button>
+          <span>Ollama Engine</span>
+          <span class="status-dot" id="ollama-status-dot" title="Checking status..."></span>
         </div>
         <div class="model-dropdown-container">
           <select class="model-select" id="model-select-dropdown">
@@ -55,7 +50,7 @@
           <button class="refresh-models-btn" id="btn-refresh-models" title="Refresh local models">🔄</button>
         </div>
 
-        <!-- SLEEK COMPACT BADGE STRIP -->
+        <!-- PARAMETER BADGE & SPEED TOGGLE -->
         <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between;">
           <div class="model-info-badge" id="model-info-badge">
             <span>Params: --</span>
@@ -64,6 +59,11 @@
             ⚡ 2K Fast
           </button>
         </div>
+
+        <!-- AUTO MODEL DETECTION BUTTON -->
+        <button class="tool-btn" id="btn-open-hardware-recommender" style="width: 100%; justify-content: center; margin-top: 8px; background: rgba(105, 240, 174, 0.08); border-color: rgba(105, 240, 174, 0.35); color: #69f0ae; font-weight: 600; padding: 6px;" title="Detect hardware & get recommended local models">
+          💻 Auto Model Detection
+        </button>
       </div>
 
       <!-- SEARCH BAR -->
