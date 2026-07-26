@@ -202,53 +202,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function updateSecurityModeUI() {
-    const btn = document.getElementById('btn-toggle-security-mode');
-    if (!btn) return;
-
-    if (state.offlineMode) {
-      btn.className = 'security-mode-btn offline';
-      btn.innerHTML = '🛡️ 100% Offline (Air-Gapped)';
-      btn.title = 'Air-Gapped Offline Mode ON: Zero data sent to external networks. 100% Local Privacy.';
-    } else {
-      btn.className = 'security-mode-btn online';
-      btn.innerHTML = '🌐 Live Web Search';
-      btn.title = 'Web Search Mode ON: System can query real-time web results for current info.';
-    }
-  }
-
-  async function performLiveWebSearch(query) {
-    if (state.offlineMode) return null;
-
-    try {
-      const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
-      const res = await fetch(searchUrl, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' }
-      });
-      if (!res.ok) return null;
-      const htmlText = await res.text();
-      
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlText, 'text/html');
-      const results = [];
-      const links = doc.querySelectorAll('.result__body');
-
-      links.forEach((el, idx) => {
-        if (idx >= 3) return;
-        const title = el.querySelector('.result__title')?.innerText?.trim() || '';
-        const snippet = el.querySelector('.result__snippet')?.innerText?.trim() || '';
-        if (title && snippet) {
-          results.push(`[Source ${idx + 1}: ${title}]\n${snippet}`);
-        }
-      });
-
-      return results.length > 0 ? results.join('\n\n') : null;
-    } catch (err) {
-      console.warn('Web search fetch error:', err);
-      return null;
-    }
-  }
-
   // --- LIVE NEURAL BRAIN SIGNAL ANIMATION ENGINE ---
   function initNeuralSignalCanvas() {
     const canvas = document.getElementById('neural-signal-canvas');
@@ -969,20 +922,7 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
     const memoryPromptText = memoryStore.getSystemMemoryPrompt();
     const personaPromptText = `\n\n[AI ASSISTANT IDENTITY DIRECTIVE]\nYour official name is ${state.assistantName || 'S.U.N.D.A.Y.'}.\nYour operating archetype is: ${state.assistantArchetype || 'Cyberpunk AI OS'}.\nYour character directive: ${state.assistantPersonaPrompt || 'You are an advanced, hyper-intelligent AI assistant.'}\n`;
 
-    // Perform Live Web Search if in Online Mode
-    let webContextPrompt = '';
-    if (!state.offlineMode) {
-      try {
-        const searchResults = await performLiveWebSearch(userText);
-        if (searchResults) {
-          webContextPrompt = `\n\n[LIVE WEB SEARCH RESULTS (REAL-TIME INTERNET DATA)]\n${searchResults}\n\n[INSTRUCTION]: Use the live web search results above to answer the user accurately with up-to-date information.`;
-        }
-      } catch (err) {
-        console.warn('Web search error:', err);
-      }
-    }
-
-    const combinedSystemPrompt = `${humanizerPromptText}${personaPromptText}${state.systemPrompt}${bossPromptText}${memoryPromptText}${webContextPrompt}`;
+    const combinedSystemPrompt = `${humanizerPromptText}${personaPromptText}${state.systemPrompt}${bossPromptText}${memoryPromptText}`;
 
     const messagesPayload = [
       { role: 'system', content: combinedSystemPrompt },
@@ -1400,15 +1340,6 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
     if (btnTestVoice) {
       btnTestVoice.addEventListener('click', () => {
         speakText(`Greetings Boss. I am ${state.assistantName}, your personal AI assistant.`, btnTestVoice);
-      });
-    }
-
-    const btnToggleSecurity = document.getElementById('btn-toggle-security-mode');
-    if (btnToggleSecurity) {
-      btnToggleSecurity.addEventListener('click', () => {
-        state.offlineMode = !state.offlineMode;
-        localStorage.setItem('offline_mode', state.offlineMode);
-        updateSecurityModeUI();
       });
     }
 

@@ -466,36 +466,6 @@ body {
   gap: 4px;
 }
 
-.security-mode-btn {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 12px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: var(--transition);
-}
-.security-mode-btn.offline {
-  background: rgba(105, 240, 174, 0.12);
-  border: 1px solid rgba(105, 240, 174, 0.4);
-  color: #69f0ae;
-  box-shadow: 0 0 10px rgba(105, 240, 174, 0.2);
-}
-.security-mode-btn.offline:hover {
-  background: rgba(105, 240, 174, 0.25);
-}
-.security-mode-btn.online {
-  background: rgba(0, 242, 254, 0.12);
-  border: 1px solid rgba(0, 242, 254, 0.4);
-  color: var(--accent-cyan);
-  box-shadow: 0 0 10px rgba(0, 242, 254, 0.2);
-}
-.security-mode-btn.online:hover {
-  background: rgba(0, 242, 254, 0.25);
-}
-
 .chat-header-actions {
   display: flex;
   align-items: center;
