@@ -319,6 +319,18 @@
             <div style="grid-column: span 2;">🎮 GPU / VRAM: <strong id="telemetry-gpu" style="color: #fff;">--</strong></div>
           </div>
 
+          <!-- INSTRUCTIONS HOW TO PULL MODELS -->
+          <div style="background: rgba(0, 242, 254, 0.08); border: 1px dashed rgba(0, 242, 254, 0.3); border-radius: 6px; padding: 10px; margin-bottom: 10px; font-size: 11px; color: var(--text-main);">
+            <strong style="color: var(--accent-cyan); display: flex; align-items: center; gap: 4px; margin-bottom: 4px;">
+              💡 How to Install & Pull Local Models:
+            </strong>
+            <ol style="margin: 0 0 0 16px; padding: 0; color: var(--text-muted); line-height: 1.5;">
+              <li>Click the <strong style="color: var(--accent-cyan);">📋 Copy</strong> button next to any recommended model below to copy its command.</li>
+              <li>Open your terminal (PowerShell / Command Prompt) and paste the command (e.g. <code style="background: rgba(0,0,0,0.4); padding: 1px 4px; border-radius: 3px; color: #69f0ae;">ollama pull llama3.2:3b</code>).</li>
+              <li>Once downloaded, click <strong style="color: var(--accent-cyan);">🔄 Refresh</strong> in the sidebar to start using it immediately!</li>
+            </ol>
+          </div>
+
           <label style="display: block; font-weight: 600; font-size: 11px; color: #69f0ae; margin-bottom: 4px;">⭐ Recommended Base & Fast Models for Your Hardware:</label>
           <div id="recommended-models-list" style="display: flex; flex-direction: column; gap: 6px; font-size: 11px;">
             <!-- Recommended models dynamically injected -->
