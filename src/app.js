@@ -402,16 +402,25 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       el.ollamaStatusDot.className = 'status-dot';
       el.ollamaStatusDot.title = 'Connecting to Ollama...';
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 4000);
+      let modelsList = [];
+      if (window.electronAPI && window.electronAPI.fetchOllamaModels) {
+        const res = await window.electronAPI.fetchOllamaModels(state.ollamaHost);
+        if (res.success) {
+          modelsList = res.models || [];
+        } else {
+          throw new Error(res.error || 'Native IPC fetch failed');
+        }
+      } else {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch(`${state.ollamaHost}/api/tags`, { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (!res.ok) throw new Error('Ollama server returned error status');
+        const data = await res.json();
+        modelsList = data.models || [];
+      }
 
-      const res = await fetch(`${state.ollamaHost}/api/tags`, { signal: controller.signal });
-      clearTimeout(timeoutId);
-
-      if (!res.ok) throw new Error('Ollama server returned error status');
-
-      const data = await res.json();
-      state.models = data.models || [];
+      state.models = modelsList;
 
       if (state.models.length > 0) {
         el.ollamaStatusDot.className = 'status-dot online';

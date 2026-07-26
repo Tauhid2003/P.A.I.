@@ -92,6 +92,38 @@ ipcMain.handle('get-system-specs', async () => {
         });
       }
       resolve({ totalRamGB, freeRamGB, cpuModel, cpuCores, gpus });
+// Native Fast Ollama Model Fetcher
+ipcMain.handle('fetch-ollama-models', async (event, hostUrl) => {
+  const targetHost = hostUrl || 'http://127.0.0.1:11434';
+  return new Promise((resolve) => {
+    const http = require('http');
+    let url;
+    try {
+      url = new URL(`${targetHost}/api/tags`);
+    } catch (e) {
+      url = new URL('http://127.0.0.1:11434/api/tags');
+    }
+    
+    const req = http.get(url, (res) => {
+      let data = '';
+      res.on('data', chunk => data += chunk);
+      res.on('end', () => {
+        try {
+          const parsed = JSON.parse(data);
+          resolve({ success: true, models: parsed.models || [] });
+        } catch (e) {
+          resolve({ success: false, error: e.message });
+        }
+      });
+    });
+
+    req.on('error', (err) => {
+      resolve({ success: false, error: err.message });
+    });
+
+    req.setTimeout(2500, () => {
+      req.destroy();
+      resolve({ success: false, error: 'Timeout' });
     });
   });
 });
