@@ -963,12 +963,22 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
     el.chatTextarea.value = '';
     el.chatTextarea.style.height = 'auto';
 
+    // Combine Anti-AI Humanizer (Top Priority) + Assistant Persona Script + Base System Prompt + Boss Profile + Memory
+    const bossPromptText = getFormattedBossPrompt();
+    const humanizerPromptText = getHumanizerPrompt();
+    const memoryPromptText = memoryStore.getSystemMemoryPrompt();
+    const personaPromptText = `\n\n[AI ASSISTANT IDENTITY DIRECTIVE]\nYour official name is ${state.assistantName || 'S.U.N.D.A.Y.'}.\nYour operating archetype is: ${state.assistantArchetype || 'Cyberpunk AI OS'}.\nYour character directive: ${state.assistantPersonaPrompt || 'You are an advanced, hyper-intelligent AI assistant.'}\n`;
+
     // Perform Live Web Search if in Online Mode
     let webContextPrompt = '';
     if (!state.offlineMode) {
-      const searchResults = await performLiveWebSearch(userText);
-      if (searchResults) {
-        webContextPrompt = `\n\n[LIVE WEB SEARCH RESULTS (REAL-TIME INTERNET DATA)]\n${searchResults}\n\n[INSTRUCTION]: Use the live web search results above to answer the user accurately with up-to-date information.`;
+      try {
+        const searchResults = await performLiveWebSearch(userText);
+        if (searchResults) {
+          webContextPrompt = `\n\n[LIVE WEB SEARCH RESULTS (REAL-TIME INTERNET DATA)]\n${searchResults}\n\n[INSTRUCTION]: Use the live web search results above to answer the user accurately with up-to-date information.`;
+        }
+      } catch (err) {
+        console.warn('Web search error:', err);
       }
     }
 
