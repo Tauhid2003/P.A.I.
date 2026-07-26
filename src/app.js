@@ -186,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateAssistantNameUI() {
     const titlebarBrandSpan = document.querySelector('#titlebar-brand-logo span');
     if (titlebarBrandSpan) {
-      titlebarBrandSpan.textContent = `P.A.I. | ${state.assistantName || 'S.U.N.D.A.Y.'}`;
+      titlebarBrandSpan.textContent = state.assistantName || 'S.U.N.D.A.Y.';
     }
 
     const emptyStateHeading = document.querySelector('#empty-state h2');
