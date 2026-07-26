@@ -1,5 +1,7 @@
 const { app, BrowserWindow, ipcMain, shell, clipboard } = require('electron');
 const path = require('path');
+const os = require('os');
+const { exec } = require('child_process');
 
 let mainWindow;
 
@@ -62,8 +64,6 @@ ipcMain.on('copy-text', (event, text) => {
   }
 });
 
-const { exec } = require('child_process');
-
 // External URL Opener
 ipcMain.on('open-external', (event, url) => {
   if (url) shell.openExternal(url);
@@ -92,6 +92,10 @@ ipcMain.handle('get-system-specs', async () => {
         });
       }
       resolve({ totalRamGB, freeRamGB, cpuModel, cpuCores, gpus });
+    });
+  });
+});
+
 // Native Fast Ollama Model Fetcher
 ipcMain.handle('fetch-ollama-models', async (event, hostUrl) => {
   const targetHost = hostUrl || 'http://127.0.0.1:11434';
