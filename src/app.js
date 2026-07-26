@@ -27,10 +27,10 @@ document.addEventListener('DOMContentLoaded', () => {
     
     // Boss Profile & Custom Instructions State
     bossProfile: JSON.parse(localStorage.getItem('boss_profile') || JSON.stringify({
-      name: 'Boss',
+      name: 'Shaik Tauhidur Rahman (Tauhid)',
       role: 'Lead Architect & Executive',
       style: 'Executive & Direct (Concise, zero fluff)',
-      instructions: 'Provide clean, direct executive answers without fluff. Do not prefix paragraphs with Boss.'
+      instructions: 'Provide clean, direct executive answers without fluff.'
     })),
 
     attachedFiles: [],
@@ -1071,6 +1071,25 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       window.speechSynthesis.onvoiceschanged = loadTTSVoices;
       loadTTSVoices();
     }
+
+    // Creator Easter Egg Modal
+    const creatorModal = document.getElementById('creator-modal');
+    const brandLogo = document.getElementById('titlebar-brand-logo');
+    const closeCreatorBtn = document.getElementById('btn-close-creator-modal');
+
+    if (brandLogo && creatorModal) {
+      brandLogo.addEventListener('click', () => creatorModal.classList.add('active'));
+    }
+    if (closeCreatorBtn && creatorModal) {
+      closeCreatorBtn.addEventListener('click', () => creatorModal.classList.remove('active'));
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        creatorModal?.classList.toggle('active');
+      }
+    });
 
     const settingHumanizeToggle = document.getElementById('setting-humanize-toggle');
     if (settingHumanizeToggle) {

@@ -17,7 +17,7 @@
 
   <!-- NATIVE WINDOW TITLEBAR -->
   <div class="titlebar">
-    <div class="titlebar-brand">
+    <div class="titlebar-brand" id="titlebar-brand-logo" style="cursor: pointer;" title="S.U.N.D.A.Y. AI OS — Created for Shaik Tauhidur Rahman (Tauhid)">
       <img src="../assets/app_icon.jpg" alt="S.U.N.D.A.Y. Icon">
       <span>S.U.N.D.A.Y.</span>
     </div>
@@ -337,7 +337,43 @@
         </div>
       </div>
     </div>
+  <!-- CREATOR EASTER EGG MODAL -->
+  <div class="modal-overlay" id="creator-modal">
+    <div class="modal-card" style="border: 1px solid rgba(251, 191, 36, 0.5); background: linear-gradient(135deg, rgba(11, 13, 20, 0.95) 0%, rgba(20, 15, 30, 0.95) 100%);">
+      <div class="modal-header">
+        <h3 style="color: #fbbf24; display: flex; align-items: center; gap: 8px;">
+          👑 SYSTEM ARCHITECT & CREATOR
+        </h3>
+        <button class="close-modal-btn" id="btn-close-creator-modal">✕</button>
+      </div>
+      
+      <div style="text-align: center; padding: 12px 0;">
+        <img src="../assets/app_icon.jpg" style="width: 70px; height: 70px; border-radius: 50%; border: 2px solid #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.4); margin-bottom: 10px;" alt="Creator Badge">
+        <h2 style="color: #fff; font-size: 20px; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.5px;">Shaik Tauhidur Rahman</h2>
+        <span style="background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">System Architect & Chief Executive (Tauhid)</span>
+        
+        <div style="margin-top: 16px; font-size: 13px; color: var(--text-muted); line-height: 1.6; text-align: left; background: rgba(255, 255, 255, 0.03); border-radius: 8px; padding: 12px; border: 1px solid var(--border-color);">
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <span>🤖 AI OS System:</span>
+            <strong style="color: var(--accent-cyan);">S.U.N.D.A.Y. v1.0</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <span>👑 Boss Profile:</span>
+            <strong style="color: #fbbf24;">Shaik Tauhidur Rahman (Tauhid)</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+            <span>⚡ Engine:</span>
+            <strong style="color: #69f0ae;">Ollama Local Multi-Model Engine</strong>
+          </div>
+          <div style="display: flex; justify-content: space-between;">
+            <span>🌐 GitHub Repository:</span>
+            <strong style="color: var(--accent-cyan);">Tauhid2003/S.U.N.D.A.Y.</strong>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
+
 
   <!-- External Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
