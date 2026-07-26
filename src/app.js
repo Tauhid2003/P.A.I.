@@ -1132,7 +1132,29 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       detectHardwareAndRecommendModels();
       el.settingsModal.classList.add('active');
     });
-    el.btnCloseSettingsModal.addEventListener('click', () => el.settingsModal.classList.remove('active'));
+
+    // Universal Modal Back & Close Button Handlers
+    document.querySelectorAll('.btn-close-modal').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      });
+    });
+
+    // Close Modal on Backdrop Click
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          modal.classList.remove('active');
+        }
+      });
+    });
+
+    // Close Modal on Escape Key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+      }
+    });
 
     // Voice Settings Listeners
     const voiceSelect = document.getElementById('setting-voice-select');

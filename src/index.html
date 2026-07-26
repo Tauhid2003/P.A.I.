@@ -206,39 +206,46 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3>👑 Boss Profile & Personal Instructions</h3>
-        <button class="close-modal-btn" id="btn-close-boss-modal">✕</button>
+        <div class="modal-header-actions">
+          <button class="back-btn btn-close-modal" id="btn-close-boss-modal">← Back to Chat</button>
+          <button class="close-modal-btn btn-close-modal">✕</button>
+        </div>
       </div>
-      <p style="font-size: 12px; color: var(--text-muted);">Configure your details and custom instructions so S.U.N.D.A.Y. knows who you are and how to assist you.</p>
       
-      <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
-        <div style="display: flex; gap: 10px;">
-          <div style="flex: 1;">
-            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Your Name / Title</label>
-            <input type="text" class="search-input" id="boss-input-name" placeholder="e.g. Boss Alex / CEO">
+      <div class="modal-body">
+        <p style="font-size: 12px; color: var(--text-muted);">Configure your details and custom instructions so S.U.N.D.A.Y. knows who you are and how to assist you.</p>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
+          <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+              <label style="display: block; font-weight: 600; margin-bottom: 4px;">Your Name / Title</label>
+              <input type="text" class="search-input" id="boss-input-name" placeholder="e.g. Shaik Tauhidur Rahman (Tauhid)">
+            </div>
+            <div style="flex: 1;">
+              <label style="display: block; font-weight: 600; margin-bottom: 4px;">Role / Profession</label>
+              <input type="text" class="search-input" id="boss-input-role" placeholder="e.g. Lead Software Engineer">
+            </div>
           </div>
-          <div style="flex: 1;">
-            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Role / Profession</label>
-            <input type="text" class="search-input" id="boss-input-role" placeholder="e.g. Lead Software Engineer">
+
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Preferred Response Style / Tone</label>
+            <select class="search-input" id="boss-select-style" style="cursor: pointer;">
+              <option value="Executive & Direct (Concise, zero fluff)">Executive & Direct (Concise, zero fluff)</option>
+              <option value="Detailed Technical (In-depth explanations with code)">Detailed Technical (In-depth code & logic)</option>
+              <option value="Casual & Friendly (Warm, conversational)">Casual & Friendly (Warm & conversational)</option>
+              <option value="Creative & Strategic (Innovative ideas & roadmaps)">Creative & Strategic (Ideas & vision)</option>
+            </select>
           </div>
-        </div>
 
-        <div>
-          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Preferred Response Style / Tone</label>
-          <select class="search-input" id="boss-select-style" style="cursor: pointer;">
-            <option value="Executive & Direct (Concise, zero fluff)">Executive & Direct (Concise, zero fluff)</option>
-            <option value="Detailed Technical (In-depth explanations with code)">Detailed Technical (In-depth code & logic)</option>
-            <option value="Casual & Friendly (Warm, conversational)">Casual & Friendly (Warm & conversational)</option>
-            <option value="Creative & Strategic (Innovative ideas & roadmaps)">Creative & Strategic (Ideas & vision)</option>
-          </select>
-        </div>
-
-        <div>
-          <label style="display: block; font-weight: 600; margin-bottom: 4px;">Custom Boss Instructions & Guidelines</label>
-          <textarea class="search-input" id="boss-textarea-instructions" rows="4" placeholder="Enter special rules (e.g. 'Always address me as Boss', 'Default to Python', 'Provide step-by-step solutions without unnecessary intro text')..."></textarea>
+          <div>
+            <label style="display: block; font-weight: 600; margin-bottom: 4px;">Custom Boss Instructions & Guidelines</label>
+            <textarea class="search-input" id="boss-textarea-instructions" rows="4" placeholder="Enter special rules (e.g. 'Provide step-by-step solutions without unnecessary intro text')..."></textarea>
+          </div>
         </div>
       </div>
 
-      <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+      <div class="modal-footer">
+        <button class="back-btn btn-close-modal">← Back to Chat</button>
         <button class="icon-btn" id="btn-save-boss-profile" style="background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #0b0d14; font-weight: 700;">💾 Save Boss Profile</button>
       </div>
     </div>
@@ -249,21 +256,28 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3>🧠 Persistent Memory Bank</h3>
-        <button class="close-modal-btn" id="btn-close-memory-modal">✕</button>
+        <div class="modal-header-actions">
+          <button class="back-btn btn-close-modal" id="btn-close-memory-modal">← Back to Chat</button>
+          <button class="close-modal-btn btn-close-modal">✕</button>
+        </div>
       </div>
-      <p style="font-size: 12px; color: var(--text-muted);">S.U.N.D.A.Y. automatically extracts and remembers facts you share in conversation.</p>
       
-      <div class="add-mem-box">
-        <input type="text" class="add-mem-input" id="input-new-memory" placeholder="Add custom fact (e.g., 'User works as Senior Engineer')">
-        <button class="icon-btn" id="btn-add-memory-manual" style="background: var(--accent-purple); color: #fff;">+ Add</button>
+      <div class="modal-body">
+        <p style="font-size: 12px; color: var(--text-muted);">S.U.N.D.A.Y. automatically extracts and remembers facts you share in conversation.</p>
+        
+        <div class="add-mem-box">
+          <input type="text" class="add-mem-input" id="input-new-memory" placeholder="Add custom fact (e.g., 'User works as Senior Engineer')">
+          <button class="icon-btn" id="btn-add-memory-manual" style="background: var(--accent-purple); color: #fff;">+ Add</button>
+        </div>
+
+        <div class="memory-list-container" id="memory-list-container">
+          <!-- Memory Items -->
+        </div>
       </div>
 
-      <div class="memory-list-container" id="memory-list-container">
-        <!-- Memory Items -->
-      </div>
-
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
+      <div class="modal-footer">
         <button class="icon-btn" id="btn-clear-all-memories" style="color: #ff5252;">Clear All Memories</button>
+        <button class="back-btn btn-close-modal">← Back to Chat</button>
       </div>
     </div>
   </div>
@@ -273,10 +287,13 @@
     <div class="modal-card">
       <div class="modal-header">
         <h3>⚙️ S.U.N.D.A.Y. Settings & Themes</h3>
-        <button class="close-modal-btn" id="btn-close-settings-modal">✕</button>
+        <div class="modal-header-actions">
+          <button class="back-btn btn-close-modal" id="btn-close-settings-modal">← Back to Chat</button>
+          <button class="close-modal-btn btn-close-modal">✕</button>
+        </div>
       </div>
       
-      <div style="display: flex; flex-direction: column; gap: 14px; font-size: 13px;">
+      <div class="modal-body">
         <div>
           <label style="display: block; font-weight: 600; margin-bottom: 6px;">Color Theme</label>
           <div style="display: flex; gap: 8px;">
@@ -285,6 +302,8 @@
             <button class="theme-option-btn" data-theme="purple">Violet Glow</button>
             <button class="theme-option-btn" data-theme="amber">Sunset Amber</button>
           </div>
+        </div>
+
         <!-- HARDWARE TELEMETRY & MODEL RECOMMENDER SECTION -->
         <div style="background: rgba(105, 240, 174, 0.06); border: 1px solid rgba(105, 240, 174, 0.3); border-radius: 8px; padding: 12px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
@@ -387,7 +406,13 @@
           <textarea class="search-input" id="setting-system-prompt" rows="3" placeholder="Default system prompt...">You are S.U.N.D.A.Y., a highly intelligent, fast, and helpful AI assistant.</textarea>
         </div>
       </div>
+
+      <div class="modal-footer">
+        <button class="back-btn btn-close-modal">← Back to Chat</button>
+      </div>
     </div>
+  </div>
+
   <!-- CREATOR EASTER EGG MODAL -->
   <div class="modal-overlay" id="creator-modal">
     <div class="modal-card" style="border: 1px solid rgba(251, 191, 36, 0.5); background: linear-gradient(135deg, rgba(11, 13, 20, 0.95) 0%, rgba(20, 15, 30, 0.95) 100%);">
@@ -395,11 +420,14 @@
         <h3 style="color: #fbbf24; display: flex; align-items: center; gap: 8px;">
           👑 SYSTEM ARCHITECT & CREATOR
         </h3>
-        <button class="close-modal-btn" id="btn-close-creator-modal">✕</button>
+        <div class="modal-header-actions">
+          <button class="back-btn btn-close-modal" id="btn-close-creator-modal">← Back to Chat</button>
+          <button class="close-modal-btn btn-close-modal">✕</button>
+        </div>
       </div>
       
-      <div style="text-align: center; padding: 12px 0;">
-        <img src="../assets/app_icon.jpg" style="width: 70px; height: 70px; border-radius: 50%; border: 2px solid #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.4); margin-bottom: 10px;" alt="Creator Badge">
+      <div class="modal-body" style="text-align: center; padding: 16px;">
+        <img src="../assets/app_icon.jpg" style="width: 70px; height: 70px; border-radius: 50%; border: 2px solid #fbbf24; box-shadow: 0 0 20px rgba(251, 191, 36, 0.4); margin: 0 auto 10px auto; display: block;" alt="Creator Badge">
         <h2 style="color: #fff; font-size: 20px; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.5px;">Shaik Tauhidur Rahman</h2>
         <span style="background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.4); font-size: 11px; padding: 3px 10px; border-radius: 12px; font-weight: 600;">System Architect & Chief Executive (Tauhid)</span>
         
@@ -422,9 +450,12 @@
           </div>
         </div>
       </div>
+
+      <div class="modal-footer">
+        <button class="back-btn btn-close-modal">← Back to Chat</button>
+      </div>
     </div>
   </div>
-
 
   <!-- External Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
