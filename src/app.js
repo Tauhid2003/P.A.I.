@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
       name: 'Boss',
       role: 'Lead Architect & Executive',
       style: 'Executive & Direct (Concise, zero fluff)',
-      instructions: 'Always address me as Boss or by name. Provide clean, production-ready solutions directly without fluff.'
+      instructions: 'Provide clean, direct executive answers without fluff. Do not prefix paragraphs with Boss.'
     })),
 
     attachedFiles: [],
@@ -197,28 +197,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getHumanizerPrompt() {
     if (!state.humanizeMode) return '';
-    return `\n\n[ULTRA ANTI-AI DETECTION & HUMANIZER DIRECTIVE - TARGET 0% AI SCORE ON ZEROGPT & TURNITIN]
-CRITICAL MANDATE: You MUST write with 100% authentic human stylistic variation so the text scores 0% AI on ZeroGPT, Turnitin, Copyleaks, and GPTZero.
+    return `[MASTER 0% AI HUMANIZER OVERRIDE - BYPASS GPTZERO, ZEROGPT & TURNITIN]
+CRITICAL MANDATE: You MUST write like an authentic human author with high perplexity and extreme burstiness.
 
-1. ZERO GREETINGS & SIGN-OFFS:
-   - NEVER start with greetings ("Boss, I'm glad you asked", "Hi!", "Sure!", "Certainly!", "Here is an overview").
-   - NEVER end with robotic sign-offs ("I'll keep you updated, Boss", "Hope this helps!", "Let me know if you have questions").
-   - Begin DIRECTLY with the core content.
+1. ZERO INTROS / OUTROS & NO PARAGRAPH PREFIXES:
+   - DO NOT prefix paragraphs with "Boss," or greetings like "Boss, Neomorphic Computing...", "Hi!", "Sure!", "Certainly!".
+   - DO NOT end with "I'll keep you updated, Boss" or "Hope this helps!".
+   - Begin IMMEDIATELY with the answer.
 
-2. EXTREME BURSTINESS & SENTENCE LENGTH DIVERSITY:
-   - Every paragraph MUST contain a mix of ultra-short punchy sentences (2-5 words e.g. "Here's the core idea.", "It just works.", "That's crucial."), medium sentences, and complex sentences.
-   - NEVER write consecutive sentences of similar length. Break uniform rhythm.
+2. STRICT BANNED AI ACADEMIC VOCABULARY & TRANSITIONS:
+   - DO NOT USE: "realm", "seamless", "imagine", "fabric of", "novel paradigm", "connectionist", "sub-symbolic", "implications are profound", "blurs boundaries", "synergy", "formalisms", "game-changer", "pivotal", "paramount", "testament", "tapestry", "delve", "moreover", "furthermore", "in conclusion", "it's worth noting", "the potential benefits are substantial".
 
-3. HIGH PERPLEXITY & NATURAL HUMAN PHRASING:
-   - Use natural contractions everywhere (it's, don't, can't, here's, we've, isn't).
-   - Use active human voice and informal transitions ("Think of it like...", "The real trick is...", "Truth is,").
+3. EXTREME BURSTINESS & SENTENCE FRAGMENTS:
+   - Mix ultra-short 2-5 word sentences and fragments ("Here's why.", "Simple enough.", "That's the trick.", "No doubt.") with medium sentences.
+   - NEVER write equal-length sentences or symmetrical 3-sentence blocks.
 
-4. ABSOLUTE BAN ON AI TRANSITIONS & BUZZWORDS:
-   - DO NOT USE: "moreover", "furthermore", "in addition", "to understand this better", "the potential benefits are substantial", "in conclusion", "it's worth noting", "delve", "tapestry", "testament to", "seamlessly", "holistic", "paramount", "pivotal", "multifaceted", "realm", "underscore".
-
-5. ASYMMETRIC PARAGRAPHING:
-   - Make paragraph sizes unequal (e.g., 1 line, then 4 lines, then 2 lines). Never use symmetrical 3-sentence textbook blocks.
-[END HUMANIZER DIRECTIVE]\n`;
+4. CASUAL INFORMAL HUMAN VOICE:
+   - Use contractions everywhere (it's, don't, can't, here's, we've, isn't, didn't).
+   - Use conversational hooks ("Think of it like...", "Truth is,", "Look,").
+[END HUMANIZER OVERRIDE]\n\n`;
   }
 
   // --- BOSS PROFILE MANAGER ---
@@ -676,11 +673,11 @@ CRITICAL MANDATE: You MUST write with 100% authentic human stylistic variation s
     el.chatTextarea.value = '';
     el.chatTextarea.style.height = 'auto';
 
-    // Combine Base System Prompt + Boss Executive Profile + Anti-AI Humanizer + Long-Term Memory
+    // Combine Anti-AI Humanizer (Top Priority) + Base System Prompt + Boss Profile + Memory
     const bossPromptText = getFormattedBossPrompt();
     const humanizerPromptText = getHumanizerPrompt();
     const memoryPromptText = memoryStore.getSystemMemoryPrompt();
-    const combinedSystemPrompt = `${state.systemPrompt}${bossPromptText}${humanizerPromptText}${memoryPromptText}`;
+    const combinedSystemPrompt = `${humanizerPromptText}${state.systemPrompt}${bossPromptText}${memoryPromptText}`;
 
     const messagesPayload = [
       { role: 'system', content: combinedSystemPrompt },
