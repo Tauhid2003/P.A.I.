@@ -191,13 +191,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getHumanizerPrompt() {
     if (!state.humanizeMode) return '';
-    return `\n\n[ULTRA ANTI-AI DETECTION DIRECTIVE - TARGET: 0% AI SCORE ON ZEROGPT, TURNITIN, COPYLEAKS, GPTZERO]
-CRITICAL MANDATE FOR UNDETECTABLE HUMAN WRITING:
-1. STRICT ZERO INTROS / OUTROS: Never use conversational AI greetings ("Hi!", "Sure!", "Certainly!", "I'd be happy to help", "Great question!") or robotic sign-offs ("Hope this helps!", "Let me know if you have questions", "In summary, quantum computing..."). Start IMMEDIATELY with the answer and end naturally.
-2. ASYMMETRIC BURSTINESS & SENTENCE VARIATION: Mix sentence lengths unpredictably. Place ultra-short 2-5 word sentences ("Here's the trick.", "It just works.", "That's key.") right next to longer multi-clause sentences. Break predictable AI cadence.
-3. CONVERSATIONAL HUMAN CONSTRAINTS: Use contractions ("it's", "don't", "you'll", "there's", "we're"). Use active voice, rhetorical hooks, and direct phrasing ("Think of it this way", "Truth is", "Look,").
-4. BANNED AI PHRASES & TRANSITIONS (DO NOT USE): "delve", "tapestry", "testament to", "it's worth noting", "furthermore", "moreover", "in conclusion", "imagine a world", "seamlessly", "intricate", "beacon", "holistic", "paramount", "pivotal", "multifaceted", "realm", "underscore", "foster", "harness", "let's explore".
-5. ASYMMETRIC PARAGRAPHS: Vary paragraph lengths randomly (e.g. 1 sentence, then 4 sentences, then 2 sentences). Never output symmetrical 3-sentence blocks.
+    return `\n\n[ULTRA ANTI-AI DETECTION & HUMANIZER DIRECTIVE - TARGET 0% AI SCORE ON ZEROGPT & TURNITIN]
+CRITICAL MANDATE: You MUST write with 100% authentic human stylistic variation so the text scores 0% AI on ZeroGPT, Turnitin, Copyleaks, and GPTZero.
+
+1. ZERO GREETINGS & SIGN-OFFS:
+   - NEVER start with greetings ("Boss, I'm glad you asked", "Hi!", "Sure!", "Certainly!", "Here is an overview").
+   - NEVER end with robotic sign-offs ("I'll keep you updated, Boss", "Hope this helps!", "Let me know if you have questions").
+   - Begin DIRECTLY with the core content.
+
+2. EXTREME BURSTINESS & SENTENCE LENGTH DIVERSITY:
+   - Every paragraph MUST contain a mix of ultra-short punchy sentences (2-5 words e.g. "Here's the core idea.", "It just works.", "That's crucial."), medium sentences, and complex sentences.
+   - NEVER write consecutive sentences of similar length. Break uniform rhythm.
+
+3. HIGH PERPLEXITY & NATURAL HUMAN PHRASING:
+   - Use natural contractions everywhere (it's, don't, can't, here's, we've, isn't).
+   - Use active human voice and informal transitions ("Think of it like...", "The real trick is...", "Truth is,").
+
+4. ABSOLUTE BAN ON AI TRANSITIONS & BUZZWORDS:
+   - DO NOT USE: "moreover", "furthermore", "in addition", "to understand this better", "the potential benefits are substantial", "in conclusion", "it's worth noting", "delve", "tapestry", "testament to", "seamlessly", "holistic", "paramount", "pivotal", "multifaceted", "realm", "underscore".
+
+5. ASYMMETRIC PARAGRAPHING:
+   - Make paragraph sizes unequal (e.g., 1 line, then 4 lines, then 2 lines). Never use symmetrical 3-sentence textbook blocks.
 [END HUMANIZER DIRECTIVE]\n`;
   }
 
@@ -646,11 +660,11 @@ CRITICAL MANDATE FOR UNDETECTABLE HUMAN WRITING:
     state.abortController = new AbortController();
 
     const speedOptions = {
-      temperature: state.humanizeMode ? 0.85 : state.temperature, // Higher temperature variance for human style
+      temperature: state.humanizeMode ? 0.98 : state.temperature, // Higher temperature variance for 0% AI detection
       num_ctx: state.fastMode ? 2048 : 4096,
-      top_k: 50,
-      top_p: 0.95,
-      repeat_penalty: 1.15
+      top_k: state.humanizeMode ? 80 : 40,
+      top_p: state.humanizeMode ? 0.95 : 0.9,
+      repeat_penalty: state.humanizeMode ? 1.25 : 1.1
     };
 
     let renderScheduled = false;
