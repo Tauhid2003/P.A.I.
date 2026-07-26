@@ -1,6 +1,6 @@
-# 🤖 S.U.N.D.A.Y. — Next-Gen Local AI OS Desktop Application
+# 🤖 P.A.I. — Personal Artificial Intelligence (S.U.N.D.A.Y. AI OS)
 
-> A sleek, ultra-fast, native desktop application for local **Ollama** models (`Llama 3.2`, `Llama 3`, `Qwen 2.5`, `Gemma`, `CodeLlama`, etc.) featuring a **Live Cybernetic Neural Brain Signal Canvas**, **Always-Active 0% AI Anti-Detection Engine**, **Hardware Telemetry & Model Recommender**, **AI Persona & Identity Customizer**, **Persistent Long-Term Memory Bank**, **Boss Executive Profile**, and **100% Air-Gapped Local Privacy**.
+> **P.A.I. (Personal Artificial Intelligence)** — A sleek, ultra-fast, native desktop application for local **Ollama** models (`Llama 3.2`, `Llama 3`, `Qwen 2.5`, `Gemma`, `CodeLlama`, etc.) featuring **S.U.N.D.A.Y.** as your personal companion, a **Live Cybernetic Neural Brain Signal Canvas**, **Always-Active 0% AI Anti-Detection Engine**, **Hardware Telemetry & Model Recommender**, **AI Persona & Identity Customizer**, **Persistent Long-Term Memory Bank**, **Boss Executive Profile**, and **100% Air-Gapped Local Privacy**.
 
 ![App Logo](assets/app_icon.jpg)
 
