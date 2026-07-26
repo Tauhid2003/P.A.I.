@@ -402,22 +402,33 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       el.ollamaStatusDot.className = 'status-dot';
       el.ollamaStatusDot.title = 'Connecting to Ollama...';
 
-      const res = await fetch(`${state.ollamaHost}/api/tags`);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4000);
+
+      const res = await fetch(`${state.ollamaHost}/api/tags`, { signal: controller.signal });
+      clearTimeout(timeoutId);
+
       if (!res.ok) throw new Error('Ollama server returned error status');
 
       const data = await res.json();
       state.models = data.models || [];
 
-      el.ollamaStatusDot.className = 'status-dot online';
-      el.ollamaStatusDot.title = 'S.U.N.D.A.Y. Online (Ollama Engine Connected)';
-
-      renderModelDropdown();
+      if (state.models.length > 0) {
+        el.ollamaStatusDot.className = 'status-dot online';
+        el.ollamaStatusDot.title = 'S.U.N.D.A.Y. Online (Ollama Engine Connected)';
+        renderModelDropdown();
+      } else {
+        el.ollamaStatusDot.className = 'status-dot';
+        el.ollamaStatusDot.title = 'No models found in Ollama';
+        el.modelDropdown.innerHTML = '<option value="">No models installed</option>';
+        el.modelInfoBadge.innerHTML = '<span>No models</span>';
+      }
     } catch (err) {
-      console.warn('Ollama not reachable:', err);
+      console.warn('Ollama connection issue:', err);
       el.ollamaStatusDot.className = 'status-dot';
-      el.ollamaStatusDot.title = 'Disconnected (Start Ollama server)';
+      el.ollamaStatusDot.title = 'Disconnected (Click 🔄 to reconnect)';
 
-      el.modelDropdown.innerHTML = '<option value="">Ollama Offline</option>';
+      el.modelDropdown.innerHTML = '<option value="">Ollama Offline (Click 🔄)</option>';
       el.modelInfoBadge.innerHTML = '<span>Server Offline</span>';
     }
   }
