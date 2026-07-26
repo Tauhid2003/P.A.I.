@@ -144,6 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateSpeedToggleUI();
     updateHumanizeToggleUI();
     updateMemoryUI();
+    initNeuralSignalCanvas();
 
     // Remove empty un-messaged chats on startup
     state.chats = state.chats.filter(c => c.messages && c.messages.length > 0);
@@ -195,6 +196,119 @@ document.addEventListener('DOMContentLoaded', () => {
       el.btnSpeedToggle.classList.remove('active');
       el.btnSpeedToggle.innerHTML = '🧠 4K Deep';
     }
+  }
+
+  // --- LIVE NEURAL BRAIN SIGNAL ANIMATION ENGINE ---
+  function initNeuralSignalCanvas() {
+    const canvas = document.getElementById('neural-signal-canvas');
+    if (!canvas) return;
+
+    const ctx = canvas.getContext('2d');
+    let width = canvas.width = 280;
+    let height = canvas.height = 280;
+    const centerX = width / 2;
+    const centerY = height / 2;
+
+    // Synaptic Particles
+    const numParticles = 22;
+    const particles = [];
+    for (let i = 0; i < numParticles; i++) {
+      const angle = (Math.PI * 2 * i) / numParticles;
+      const radius = 62 + Math.random() * 45;
+      particles.push({
+        angle: angle,
+        baseRadius: radius,
+        speed: 0.008 + Math.random() * 0.012,
+        size: 1.5 + Math.random() * 2.2,
+        pulseOffset: Math.random() * Math.PI * 2
+      });
+    }
+
+    let frame = 0;
+
+    function renderNeuralSignal() {
+      ctx.clearRect(0, 0, width, height);
+
+      frame += 1;
+      const time = frame * 0.035;
+      const isGenerating = state.isGenerating;
+      const speedMult = isGenerating ? 2.5 : 1.0;
+
+      // 1. Draw Outer Wave Oscilloscope Rings (EEG / Signal Frequencies)
+      ctx.save();
+      const numWaves = 3;
+      for (let w = 0; w < numWaves; w++) {
+        const waveRadius = 68 + w * 22;
+        ctx.beginPath();
+        
+        const strokeGrad = ctx.createRadialGradient(centerX, centerY, waveRadius - 10, centerX, centerY, waveRadius + 10);
+        if (w % 2 === 0) {
+          strokeGrad.addColorStop(0, 'rgba(0, 242, 254, 0.7)');
+          strokeGrad.addColorStop(1, 'rgba(192, 132, 252, 0.15)');
+        } else {
+          strokeGrad.addColorStop(0, 'rgba(255, 0, 127, 0.6)');
+          strokeGrad.addColorStop(1, 'rgba(0, 242, 254, 0.15)');
+        }
+        ctx.strokeStyle = strokeGrad;
+        ctx.lineWidth = isGenerating ? 2.2 : 1.2;
+
+        for (let a = 0; a <= Math.PI * 2; a += 0.06) {
+          const freq = 6 + w * 2;
+          const amp = isGenerating ? (7 + Math.sin(time * 3 + a * freq) * 6) : (3 + Math.sin(time + a * freq) * 2);
+          const r = waveRadius + Math.sin(a * freq + time * speedMult * (w % 2 === 0 ? 1 : -1)) * amp;
+          const x = centerX + Math.cos(a) * r;
+          const y = centerY + Math.sin(a) * r;
+
+          if (a === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // 2. Draw Synaptic Particle Neural Network & Connecting Sparks
+      ctx.save();
+      for (let i = 0; i < numParticles; i++) {
+        const p1 = particles[i];
+        p1.angle += p1.speed * speedMult;
+
+        const currentRadius = p1.baseRadius + Math.sin(time * 2 + p1.pulseOffset) * (isGenerating ? 12 : 5);
+        const x1 = centerX + Math.cos(p1.angle) * currentRadius;
+        const y1 = centerY + Math.sin(p1.angle) * currentRadius;
+
+        // Draw connections to nearby particles (Synapses)
+        for (let j = i + 1; j < numParticles; j++) {
+          const p2 = particles[j];
+          const r2 = p2.baseRadius + Math.sin(time * 2 + p2.pulseOffset) * (isGenerating ? 12 : 5);
+          const x2 = centerX + Math.cos(p2.angle) * r2;
+          const y2 = centerY + Math.sin(p2.angle) * r2;
+
+          const dist = Math.hypot(x2 - x1, y2 - y1);
+          if (dist < 55) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.strokeStyle = `rgba(0, 242, 254, ${((1 - dist / 55) * (isGenerating ? 0.65 : 0.35)).toFixed(2)})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+
+        // Draw Particle Core Glow
+        ctx.beginPath();
+        ctx.arc(x1, y1, p1.size * (isGenerating ? 1.4 : 1.0), 0, Math.PI * 2);
+        ctx.fillStyle = i % 3 === 0 ? '#ff007f' : (i % 2 === 0 ? '#69f0ae' : '#00f2fe');
+        ctx.shadowColor = ctx.fillStyle;
+        ctx.shadowBlur = isGenerating ? 12 : 6;
+        ctx.fill();
+      }
+      ctx.restore();
+
+      requestAnimationFrame(renderNeuralSignal);
+    }
+
+    renderNeuralSignal();
   }
 
   function updateHumanizeToggleUI() {
