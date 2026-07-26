@@ -821,32 +821,59 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
 
       state.speechRecognition.onresult = (event) => {
         const transcript = event.results[0][0].transcript;
-        el.chatTextarea.value += (el.chatTextarea.value ? ' ' : '') + transcript;
-        el.chatTextarea.style.height = 'auto';
-        el.chatTextarea.style.height = Math.min(el.chatTextarea.scrollHeight, 160) + 'px';
+        if (transcript) {
+          el.chatTextarea.value += (el.chatTextarea.value ? ' ' : '') + transcript;
+          el.chatTextarea.style.height = 'auto';
+          el.chatTextarea.style.height = Math.min(el.chatTextarea.scrollHeight, 160) + 'px';
+        }
+      };
+
+      state.speechRecognition.onerror = (event) => {
+        console.warn('Speech recognition error:', event.error);
+        state.isListening = false;
+        if (el.btnVoiceInput) {
+          el.btnVoiceInput.classList.remove('listening');
+          el.btnVoiceInput.innerHTML = '🎙️ Speak';
+        }
       };
 
       state.speechRecognition.onend = () => {
         state.isListening = false;
-        el.btnVoiceInput.classList.remove('listening');
-        el.btnVoiceInput.innerHTML = '🎙️ Speak';
+        if (el.btnVoiceInput) {
+          el.btnVoiceInput.classList.remove('listening');
+          el.btnVoiceInput.innerHTML = '🎙️ Speak';
+        }
       };
     }
   }
 
   function toggleVoiceInput() {
     if (!state.speechRecognition) {
-      alert('Speech recognition is not supported in this window.');
+      setupSpeechRecognition();
+    }
+
+    if (!state.speechRecognition) {
+      alert('Speech recognition API is unavailable in this environment.');
       return;
     }
 
-    if (state.isListening) {
-      state.speechRecognition.stop();
-    } else {
-      state.speechRecognition.start();
-      state.isListening = true;
-      el.btnVoiceInput.classList.add('listening');
-      el.btnVoiceInput.innerHTML = '🎙️ Listening...';
+    try {
+      if (state.isListening) {
+        state.speechRecognition.stop();
+        state.isListening = false;
+        el.btnVoiceInput.classList.remove('listening');
+        el.btnVoiceInput.innerHTML = '🎙️ Speak';
+      } else {
+        state.speechRecognition.start();
+        state.isListening = true;
+        el.btnVoiceInput.classList.add('listening');
+        el.btnVoiceInput.innerHTML = '🎙️ Listening...';
+      }
+    } catch (err) {
+      console.warn('Toggle voice error:', err);
+      state.isListening = false;
+      el.btnVoiceInput.classList.remove('listening');
+      el.btnVoiceInput.innerHTML = '🎙️ Speak';
     }
   }
 
