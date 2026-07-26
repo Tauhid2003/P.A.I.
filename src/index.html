@@ -297,9 +297,36 @@
       </div>
       
       <div class="modal-body">
-        <div>
-          <label style="display: block; font-weight: 600; margin-bottom: 4px;">AI Assistant Name</label>
-          <input type="text" class="search-input" id="setting-assistant-name" value="S.U.N.D.A.Y." placeholder="e.g. S.U.N.D.A.Y. / J.A.R.V.I.S. / F.R.I.D.A.Y.">
+        <!-- AI ASSISTANT PERSONALITY & IDENTITY CUSTOMIZER -->
+        <div style="background: linear-gradient(135deg, rgba(0, 242, 254, 0.08) 0%, rgba(192, 132, 252, 0.08) 100%); border: 1px solid rgba(0, 242, 254, 0.3); border-radius: 8px; padding: 12px;">
+          <label style="font-weight: 700; color: var(--accent-cyan); display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+            <span>🤖 AI Persona & Identity Customizer</span>
+            <span style="font-size: 10px; background: rgba(0, 242, 254, 0.15); color: var(--accent-cyan); padding: 2px 8px; border-radius: 10px; font-weight: 600;">PERSONALITY ENGINE</span>
+          </label>
+          
+          <div style="display: flex; flex-direction: column; gap: 8px; font-size: 12px;">
+            <div style="display: flex; gap: 10px;">
+              <div style="flex: 1;">
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 3px;">Assistant Name</label>
+                <input type="text" class="search-input" id="setting-assistant-name" value="S.U.N.D.A.Y." placeholder="e.g. S.U.N.D.A.Y. / J.A.R.V.I.S.">
+              </div>
+              <div style="flex: 1;">
+                <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 3px;">Personality Archetype</label>
+                <select class="search-input" id="setting-assistant-archetype" style="cursor: pointer; font-size: 12px;">
+                  <option value="Cyberpunk AI OS (High-tech, sharp, executive)">⚡ Cyberpunk AI OS (Sharp & High-Tech)</option>
+                  <option value="Loyal Chief of Staff (Devoted, proactive, direct)">👑 Chief of Staff (Devoted & Direct)</option>
+                  <option value="Academic Scholar (Analytical, deep research, structured)">🎓 Academic Scholar (Analytical & Logic)</option>
+                  <option value="Master Engineer (Code-first, production ready)">🔧 Master Engineer (Code-First)</option>
+                  <option value="Futuristic Sci-Fi Companion (Witty, warm, creative)">🚀 Sci-Fi Companion (Witty & Creative)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label style="display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 3px;">Custom Persona Directive & Identity Script</label>
+              <textarea class="search-input" id="setting-assistant-persona-prompt" rows="2" placeholder="Custom AI character script (e.g. 'You are S.U.N.D.A.Y., a hyper-intelligent AI OS created by Shaik Tauhidur Rahman...')..."></textarea>
+            </div>
+          </div>
         </div>
 
         <div>

@@ -19,6 +19,8 @@ document.addEventListener('DOMContentLoaded', () => {
     humanizeMode: localStorage.getItem('humanize_mode') !== 'false',
     theme: localStorage.getItem('app_theme') || 'cyan',
     assistantName: localStorage.getItem('assistant_name') || 'S.U.N.D.A.Y.',
+    assistantArchetype: localStorage.getItem('assistant_archetype') || 'Cyberpunk AI OS (High-tech, sharp, executive)',
+    assistantPersonaPrompt: localStorage.getItem('assistant_persona_prompt') || 'You are S.U.N.D.A.Y., an advanced, highly capable AI assistant built with high precision, high efficiency, and seamless execution.',
 
     // TTS Voice State
     voiceURI: localStorage.getItem('tts_voice_uri') || '',
@@ -905,11 +907,13 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
     el.chatTextarea.value = '';
     el.chatTextarea.style.height = 'auto';
 
-    // Combine Anti-AI Humanizer (Top Priority) + Base System Prompt + Boss Profile + Memory
+    // Combine Anti-AI Humanizer (Top Priority) + Assistant Persona Script + Base System Prompt + Boss Profile + Memory
     const bossPromptText = getFormattedBossPrompt();
     const humanizerPromptText = getHumanizerPrompt();
     const memoryPromptText = memoryStore.getSystemMemoryPrompt();
-    const combinedSystemPrompt = `${humanizerPromptText}${state.systemPrompt}${bossPromptText}${memoryPromptText}`;
+    const personaPromptText = `\n\n[AI ASSISTANT IDENTITY DIRECTIVE]\nYour official name is ${state.assistantName || 'S.U.N.D.A.Y.'}.\nYour operating archetype is: ${state.assistantArchetype || 'Cyberpunk AI OS'}.\nYour character directive: ${state.assistantPersonaPrompt || 'You are an advanced, hyper-intelligent AI assistant.'}\n`;
+    
+    const combinedSystemPrompt = `${humanizerPromptText}${personaPromptText}${state.systemPrompt}${bossPromptText}${memoryPromptText}`;
 
     const messagesPayload = [
       { role: 'system', content: combinedSystemPrompt },
@@ -1337,6 +1341,24 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
         state.assistantName = e.target.value.trim() || 'S.U.N.D.A.Y.';
         localStorage.setItem('assistant_name', state.assistantName);
         updateAssistantNameUI();
+      });
+    }
+
+    const settingAssistantArchetype = document.getElementById('setting-assistant-archetype');
+    if (settingAssistantArchetype) {
+      settingAssistantArchetype.value = state.assistantArchetype;
+      settingAssistantArchetype.addEventListener('change', (e) => {
+        state.assistantArchetype = e.target.value;
+        localStorage.setItem('assistant_archetype', state.assistantArchetype);
+      });
+    }
+
+    const settingAssistantPersonaPrompt = document.getElementById('setting-assistant-persona-prompt');
+    if (settingAssistantPersonaPrompt) {
+      settingAssistantPersonaPrompt.value = state.assistantPersonaPrompt;
+      settingAssistantPersonaPrompt.addEventListener('input', (e) => {
+        state.assistantPersonaPrompt = e.target.value;
+        localStorage.setItem('assistant_persona_prompt', state.assistantPersonaPrompt);
       });
     }
 
