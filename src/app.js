@@ -18,6 +18,12 @@ document.addEventListener('DOMContentLoaded', () => {
     fastMode: localStorage.getItem('fast_mode') !== 'false',
     humanizeMode: localStorage.getItem('humanize_mode') !== 'false',
     theme: localStorage.getItem('app_theme') || 'cyan',
+
+    // TTS Voice State
+    voiceURI: localStorage.getItem('tts_voice_uri') || '',
+    voiceRate: parseFloat(localStorage.getItem('tts_voice_rate') || '1.0'),
+    voicePitch: parseFloat(localStorage.getItem('tts_voice_pitch') || '1.0'),
+    availableVoices: [],
     
     // Boss Profile & Custom Instructions State
     bossProfile: JSON.parse(localStorage.getItem('boss_profile') || JSON.stringify({
@@ -471,11 +477,34 @@ CRITICAL MANDATE: You MUST write with 100% authentic human stylistic variation s
     });
   }
 
+  function loadTTSVoices() {
+    if (!('speechSynthesis' in window)) return;
+    
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return;
+
+    state.availableVoices = voices;
+    
+    const voiceSelect = document.getElementById('setting-voice-select');
+    if (voiceSelect) {
+      voiceSelect.innerHTML = voices.map(v => `
+        <option value="${v.voiceURI}" ${v.voiceURI === state.voiceURI ? 'selected' : ''}>
+          ${v.name} (${v.lang}) ${v.default ? '— Default' : ''}
+        </option>
+      `).join('');
+
+      if (!state.voiceURI && voices.length > 0) {
+        state.voiceURI = voices[0].voiceURI;
+        localStorage.setItem('tts_voice_uri', state.voiceURI);
+      }
+    }
+  }
+
   function speakText(text, btnEl) {
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
 
-      if (btnEl.dataset.speaking === 'true') {
+      if (btnEl && btnEl.dataset.speaking === 'true') {
         btnEl.dataset.speaking = 'false';
         btnEl.textContent = '🔊 Listen';
         return;
@@ -485,16 +514,23 @@ CRITICAL MANDATE: You MUST write with 100% authentic human stylistic variation s
                             .replace(/[*_#`[\]()]/g, '');
 
       const utterance = new SpeechSynthesisUtterance(cleanText);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
+      utterance.rate = state.voiceRate || 1.0;
+      utterance.pitch = state.voicePitch || 1.0;
 
-      btnEl.dataset.speaking = 'true';
-      btnEl.textContent = '⏹ Stop Voice';
+      if (state.voiceURI && state.availableVoices.length > 0) {
+        const selectedVoice = state.availableVoices.find(v => v.voiceURI === state.voiceURI);
+        if (selectedVoice) utterance.voice = selectedVoice;
+      }
 
-      utterance.onend = () => {
-        btnEl.dataset.speaking = 'false';
-        btnEl.textContent = '🔊 Listen';
-      };
+      if (btnEl) {
+        btnEl.dataset.speaking = 'true';
+        btnEl.textContent = '⏹ Stop Voice';
+
+        utterance.onend = () => {
+          btnEl.dataset.speaking = 'false';
+          btnEl.textContent = '🔊 Listen';
+        };
+      }
 
       window.speechSynthesis.speak(utterance);
     } else {
@@ -987,8 +1023,57 @@ CRITICAL MANDATE: You MUST write with 100% authentic human stylistic variation s
     }
 
     // Settings Modal
-    el.btnOpenSettingsModal.addEventListener('click', () => el.settingsModal.classList.add('active'));
+    el.btnOpenSettingsModal.addEventListener('click', () => {
+      loadTTSVoices();
+      el.settingsModal.classList.add('active');
+    });
     el.btnCloseSettingsModal.addEventListener('click', () => el.settingsModal.classList.remove('active'));
+
+    // Voice Settings Listeners
+    const voiceSelect = document.getElementById('setting-voice-select');
+    const voiceRateInput = document.getElementById('setting-voice-rate');
+    const voicePitchInput = document.getElementById('setting-voice-pitch');
+    const voiceRateDisplay = document.getElementById('voice-rate-display');
+    const voicePitchDisplay = document.getElementById('voice-pitch-display');
+    const btnTestVoice = document.getElementById('btn-test-voice');
+
+    if (voiceSelect) {
+      voiceSelect.addEventListener('change', (e) => {
+        state.voiceURI = e.target.value;
+        localStorage.setItem('tts_voice_uri', state.voiceURI);
+      });
+    }
+
+    if (voiceRateInput) {
+      voiceRateInput.value = state.voiceRate;
+      if (voiceRateDisplay) voiceRateDisplay.textContent = `${state.voiceRate}x`;
+      voiceRateInput.addEventListener('input', (e) => {
+        state.voiceRate = parseFloat(e.target.value);
+        if (voiceRateDisplay) voiceRateDisplay.textContent = `${state.voiceRate}x`;
+        localStorage.setItem('tts_voice_rate', state.voiceRate);
+      });
+    }
+
+    if (voicePitchInput) {
+      voicePitchInput.value = state.voicePitch;
+      if (voicePitchDisplay) voicePitchDisplay.textContent = state.voicePitch;
+      voicePitchInput.addEventListener('input', (e) => {
+        state.voicePitch = parseFloat(e.target.value);
+        if (voicePitchDisplay) voicePitchDisplay.textContent = state.voicePitch;
+        localStorage.setItem('tts_voice_pitch', state.voicePitch);
+      });
+    }
+
+    if (btnTestVoice) {
+      btnTestVoice.addEventListener('click', () => {
+        speakText('Greetings Boss. I am S.U.N.D.A.Y., your personal AI assistant.', btnTestVoice);
+      });
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadTTSVoices;
+      loadTTSVoices();
+    }
 
     const settingHumanizeToggle = document.getElementById('setting-humanize-toggle');
     if (settingHumanizeToggle) {
