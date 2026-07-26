@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Application State
   const state = {
-    ollamaHost: localStorage.getItem('ollama_host') || 'http://localhost:11434',
+    ollamaHost: (localStorage.getItem('ollama_host') || 'http://127.0.0.1:11434').replace('localhost', '127.0.0.1'),
     models: [],
     activeModel: localStorage.getItem('active_model') || '',
     chats: JSON.parse(localStorage.getItem('ollama_chats') || '[]'),
@@ -139,26 +139,34 @@ document.addEventListener('DOMContentLoaded', () => {
   init();
 
   async function init() {
-    applyTheme(state.theme);
-    setupEventListeners();
-    setupSpeechRecognition();
-    updateBossProfileUI();
-    updateAssistantNameUI();
-    updateSpeedToggleUI();
-    updateHumanizeToggleUI();
-    updateSecurityModeUI();
-    updateMemoryUI();
-    initNeuralSignalCanvas();
+    try { applyTheme(state.theme); } catch (e) { console.warn('applyTheme error:', e); }
+    try { setupEventListeners(); } catch (e) { console.warn('setupEventListeners error:', e); }
+    try { setupSpeechRecognition(); } catch (e) { console.warn('setupSpeechRecognition error:', e); }
+    try { updateBossProfileUI(); } catch (e) { console.warn('updateBossProfileUI error:', e); }
+    try { updateAssistantNameUI(); } catch (e) { console.warn('updateAssistantNameUI error:', e); }
+    try { updateSpeedToggleUI(); } catch (e) { console.warn('updateSpeedToggleUI error:', e); }
+    try { updateHumanizeToggleUI(); } catch (e) { console.warn('updateHumanizeToggleUI error:', e); }
+    try { updateSecurityModeUI(); } catch (e) { console.warn('updateSecurityModeUI error:', e); }
+    try { updateMemoryUI(); } catch (e) { console.warn('updateMemoryUI error:', e); }
+    try { initNeuralSignalCanvas(); } catch (e) { console.warn('initNeuralSignalCanvas error:', e); }
 
     // Remove empty un-messaged chats on startup
     state.chats = state.chats.filter(c => c.messages && c.messages.length > 0);
     saveChats();
 
-    renderChatHistory();
+    try { renderChatHistory(); } catch (e) { console.warn('renderChatHistory error:', e); }
     await fetchOllamaModels();
 
     // Always start with a fresh New Chat on launch!
-    createNewChat();
+    try { createNewChat(); } catch (e) { console.warn('createNewChat error:', e); }
+  }
+
+  function updateSecurityModeUI() {
+    // Offline mode badge / security UI toggle state
+    const pill = document.getElementById('security-active-pill');
+    if (pill) {
+      pill.style.display = state.offlineMode ? 'inline-flex' : 'none';
+    }
   }
 
   function applyTheme(themeName) {
@@ -397,10 +405,11 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
   }
 
   // --- OLLAMA MODEL MANAGEMENT ---
-  async function fetchOllamaModels() {
+  async function fetchOllamaModels(allowAutoLaunch = true) {
     try {
       el.ollamaStatusDot.className = 'status-dot';
       el.ollamaStatusDot.title = 'Connecting to Ollama...';
+      el.modelDropdown.innerHTML = '<option value="">Loading models...</option>';
 
       let modelsList = [];
       if (window.electronAPI && window.electronAPI.fetchOllamaModels) {
@@ -412,7 +421,7 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
         }
       } else {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 3000);
+        const timeoutId = setTimeout(() => controller.abort(), 3500);
         const res = await fetch(`${state.ollamaHost}/api/tags`, { signal: controller.signal });
         clearTimeout(timeoutId);
         if (!res.ok) throw new Error('Ollama server returned error status');
@@ -434,11 +443,32 @@ CRITICAL MANDATE: You MUST write like an authentic human author with high perple
       }
     } catch (err) {
       console.warn('Ollama connection issue:', err);
-      el.ollamaStatusDot.className = 'status-dot';
-      el.ollamaStatusDot.title = 'Disconnected (Click 🔄 to reconnect)';
 
-      el.modelDropdown.innerHTML = '<option value="">Ollama Offline (Click 🔄)</option>';
-      el.modelInfoBadge.innerHTML = '<span>Server Offline</span>';
+      // Attempt auto-launching Ollama server once if disconnected
+      if (allowAutoLaunch && window.electronAPI && window.electronAPI.startOllamaServer) {
+        el.modelDropdown.innerHTML = '<option value="">Starting Ollama Service...</option>';
+        el.ollamaStatusDot.title = 'Auto-starting Ollama...';
+        await window.electronAPI.startOllamaServer();
+        await new Promise(r => setTimeout(r, 1500));
+        return await fetchOllamaModels(false);
+      }
+
+      el.ollamaStatusDot.className = 'status-dot';
+      el.ollamaStatusDot.title = 'Disconnected (Click 🔄 to Launch Ollama)';
+
+      el.modelDropdown.innerHTML = '<option value="">⚠️ Ollama Offline (Click 🔄 to Start)</option>';
+      el.modelInfoBadge.innerHTML = `<span>Server Offline</span> <button id="btn-start-ollama-inline" style="background: rgba(0, 242, 254, 0.15); border: 1px solid var(--accent-cyan); color: var(--accent-cyan); border-radius: 4px; font-size: 10px; padding: 2px 6px; cursor: pointer; margin-left: 4px;" title="Start Ollama Engine">⚡ Launch</button>`;
+
+      const btnInline = document.getElementById('btn-start-ollama-inline');
+      if (btnInline) {
+        btnInline.onclick = async () => {
+          btnInline.textContent = '⏳ Launching...';
+          if (window.electronAPI && window.electronAPI.startOllamaServer) {
+            await window.electronAPI.startOllamaServer();
+            setTimeout(() => fetchOllamaModels(false), 1500);
+          }
+        };
+      }
     }
   }
 

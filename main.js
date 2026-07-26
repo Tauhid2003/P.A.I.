@@ -96,9 +96,30 @@ ipcMain.handle('get-system-specs', async () => {
   });
 });
 
+// Native Ollama Auto-Launcher
+ipcMain.handle('start-ollama-server', async () => {
+  return new Promise((resolve) => {
+    // Attempt 1: Run 'ollama list' via CLI (starts Ollama background daemon on Windows)
+    exec('ollama list', (err) => {
+      if (!err) {
+        return resolve({ success: true });
+      }
+      // Attempt 2: Direct launch of Ollama executable if path exists
+      const ollamaExe = path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'Ollama', 'ollama app.exe');
+      exec(`"${ollamaExe}"`, (err2) => {
+        resolve({ success: !err2 });
+      });
+    });
+  });
+});
+
 // Native Fast Ollama Model Fetcher
 ipcMain.handle('fetch-ollama-models', async (event, hostUrl) => {
-  const targetHost = hostUrl || 'http://127.0.0.1:11434';
+  let targetHost = hostUrl || 'http://127.0.0.1:11434';
+  if (targetHost.includes('localhost')) {
+    targetHost = targetHost.replace('localhost', '127.0.0.1');
+  }
+
   return new Promise((resolve) => {
     const http = require('http');
     let url;
@@ -125,7 +146,7 @@ ipcMain.handle('fetch-ollama-models', async (event, hostUrl) => {
       resolve({ success: false, error: err.message });
     });
 
-    req.setTimeout(2500, () => {
+    req.setTimeout(3500, () => {
       req.destroy();
       resolve({ success: false, error: 'Timeout' });
     });
