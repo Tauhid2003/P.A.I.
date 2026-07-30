@@ -4,8 +4,8 @@
   "description": "P.A.I. - Personal Artificial Intelligence OS with Local Ollama Engine & S.U.N.D.A.Y. Assistant",
   "main": "main.js",
   "scripts": {
-    "start": "electron .",
-    "dev": "electron ."
+    "start": "npx electron .",
+    "dev": "npx electron ."
   },
   "keywords": [
     "ollama",
